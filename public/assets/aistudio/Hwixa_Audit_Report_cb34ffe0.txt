@@ -1,0 +1,110 @@
+================================================================================
+WEBSITE AUDIT REPORT: https://hwixa.netlify.app/
+HackWithIndia x AIKTC (HWI x AIKTC)
+Audited: 2026-12-14 (Live Browser Verification Across All 7 Routes)
+================================================================================
+
+1. EXECUTIVE SUMMARY
+--------------------
+The latest deployment of https://hwixa.netlify.app/ resolved several earlier
+gaps—adding Netlify Forms definitions, deep-link credential verification
+(?id=HWI-AIKTC-2026-001#verify), og:image metadata, and chapter contact links
+(Email + GitHub). However, live browser inspection uncovered 1 critical asset
+regression (25 broken images on #home) alongside medium-priority SEO, header,
+footer, and Netlify badge overlap issues.
+
+
+2. CRITICAL BUGS (FIX IMMEDIATELY)
+----------------------------------
+[CRIT-01] 25 Broken Images on #home (Unbundled /src/assets/images/... Paths)
+  - Location: #home (Hero, Vision, Manifesto, Sprints, and Core sections)
+  - Detail: 25 &lt;img&gt; elements fail to load (naturalWidth === 0) because their src
+    attributes point to raw Vite dev paths (/src/assets/images/...) instead of
+    compiled /assets/images/... paths or static ES imports.
+  - Affected filenames include:
+    * hwi_neural_ai_lab_1797100256797.jpg
+    * hwi_web_orientation_1797100256447.jpg
+    * hwi_flagship_hackathon_1797100255271.jpg
+    * aiktc_hackathon_studio_1797078113000.jpg
+    * hwi_weekend_buildathon_1797100255268.jpg
+    * hwi_campus_bts_coding_1797100257345.jpg
+    * hwi_campus_bts_demo_1797100257425.jpg
+  - Fix: Import these images via ES module imports (import img from '../assets/...')
+    or move them into public/assets/images/ and reference /assets/images/...
+
+
+3. MEDIUM-PRIORITY BUGS (SEO, NAVIGATION & LAYOUT)
+--------------------------------------------------
+[MED-01] Wrong og:url & Relative og:image / twitter:image Paths
+  - Location: &lt;head&gt; metadata
+  - Detail:
+    * og:url still points to the staging preview URL:
+      https://ais-pre-dyo5tsbluem72gsqyamgbn-274251171185.asia-southeast1.run.app/
+    * og:image and twitter:image use a relative path (/assets/og-preview.png).
+      WhatsApp, LinkedIn, X, and Discord require absolute HTTPS URLs for
+      reliable link preview cards.
+  - Fix: Update og:url to https://hwixa.netlify.app/ and set og:image and
+    twitter:image to https://hwixa.netlify.app/assets/og-preview.png.
+
+[MED-02] Netlify Badge Overlaps Footer Coordinates
+  - Location: Bottom-right of viewport (#nl-badge-frame, 192x64px, fixed)
+  - Detail: Netlify's injected free-tier badge sits directly over
+    "New Panvel · 18.99° N · 73.12° E" at the bottom of the footer and
+    partially covers the bottom-right corner of lower sections (e.g., FAQ).
+  - Fix: Add bottom/right clearance to the footer bottom bar (e.g.,
+    pb-16 md:pr-52) so campus coordinates remain readable.
+
+[MED-03] Header "Join Cohort" Button Collapsed on Un-scrolled #home
+  - Location: #nav (.morph-nav.is-mode-pill)
+  - Detail: In its initial un-scrolled pill state on #home, the header's
+    "Join Cohort" button collapses to a 0x0 bounding box with
+    pointer-events: none, whereas sub-routes (#events through #partners)
+    render "Join Cohort ↗" normally.
+  - Fix: Keep the pill CTA hidden cleanly with aria-hidden="true" when
+    collapsed, or keep it visible across all states.
+
+
+4. LOW-PRIORITY & ACCESSIBILITY ISSUES
+--------------------------------------
+[LOW-01] Generic Social Links in Footer
+  - Detail: "Email Chapter Leads" (mailto:hackwithindia.aiktc@gmail.com) and
+    "GitHub" (https://github.com/hwi-aiktc) are valid, but "LinkedIn" points
+    to https://www.linkedin.com and "Instagram" points to
+    https://www.instagram.com instead of chapter-specific profile URLs.
+  - Fix: Replace with the official HWI x AIKTC LinkedIn and Instagram URLs.
+
+[LOW-02] Footer Route Links Implemented as &lt;button&gt; Instead of &lt;a&gt;
+  - Detail: Footer navigation items (Events, Guilds, Resources, Team, Home,
+    Verify, Partners) use &lt;button&gt; elements instead of &lt;a href=&quot;#...&quot;&gt;,
+    preventing middle-click / "Open link in new tab".
+  - Fix: Use semantic &lt;a href=&quot;#route&quot;&gt; links for all route navigation.
+
+
+5. ROUTE-BY-ROUTE VERIFICATION SUMMARY
+--------------------------------------
+- #home      : Loads hero, Vision, Manifesto, Sprints, Core Team, CTA, Footer.
+               FAILS image check (25 broken /src/assets/images/... images).
+- #events    : Sprint Calendar + working category pills (All, Open Now,
+               Buildathons, Tech Labs, 36h Flagship, Recaps). 0 broken images.
+- #guilds    : Practice Guilds + 4 interactive guild dossiers (Tech Pirates,
+               Neural Forge, Pixel & Motion, Cloud & Cyber). 0 broken images.
+- #resources : Open Builder Library with track & level filters. 0 broken images.
+- #team      : Cohort 2026-27 leadership (6 Core Leads, 4 Divisions). 0 broken.
+- #verify    : Official Credential Vault; verified HWI-AIKTC-2026-001
+               (?id=HWI-AIKTC-2026-001#verify) -> Danish Khan. 0 broken images.
+- #partners  : Sponsorship Prospectus (4 tiers + venue details). 0 broken images.
+
+
+6. FORMS & BACKEND STATUS
+-------------------------
+- Cohort Application Modal ("Apply for Cohort 2026-27"): Opens cleanly with
+  Full name, Student email, AIKTC Department/Branch, and Primary Practice Guild.
+- Sponsorship Inquiry Modal ("Partner with HWI x AIKTC"): Opens from #partners
+  ("Request Sponsor Deck") with Full name, Work email, Organization/Community,
+  and Sponsorship tier.
+- Netlify Forms: 3 hidden Netlify form definitions (form-name, bot-field) are
+  now present in the DOM for static submission handling.
+
+================================================================================
+END OF REPORT
+================================================================================

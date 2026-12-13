@@ -57,7 +57,7 @@ export function MobileNavDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-[90] min-h-[100svh] flex flex-col justify-start p-3 sm:p-5 bg-[#0b0708]/58 backdrop-blur-md isolate"
+      className="fixed inset-0 z-[90] min-h-[100svh] flex flex-col justify-end sm:justify-start p-0 sm:p-5 bg-[#0b0708]/64 backdrop-blur-md isolate"
       role="dialog"
       aria-modal="true"
       aria-label="Chapter navigation menu"
@@ -68,16 +68,24 @@ export function MobileNavDrawer({
       <div
         ref={drawerPanelRef}
         tabIndex={-1}
-        className={`w-full max-w-[460px] mx-auto rounded-[22px] border p-5 transition-colors duration-150 outline-none ${
+        className={`mobile-sheet-enter w-full max-w-[460px] mx-auto rounded-t-[28px] sm:rounded-[22px] border border-b-0 sm:border-b px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))] sm:p-5 max-h-[88svh] overflow-y-auto transition-colors duration-150 outline-none ${
           isDark
-            ? 'bg-[#140a0d] border-white/12 text-white shadow-[0_28px_60px_-20px_rgba(190,18,60,0.34)]'
-            : 'bg-white border-[#2b0912]/12 text-[#2b0912] shadow-[0_28px_60px_-20px_rgba(43,9,18,0.34)]'
+            ? 'bg-[#140a0d] border-white/14 text-white shadow-[0_-20px_56px_-18px_rgba(190,18,60,0.42)]'
+            : 'bg-white border-[#2b0912]/12 text-[#2b0912] shadow-[0_-20px_56px_-18px_rgba(43,9,18,0.34)]'
         }`}
         style={{ fontFamily: "'Inter Tight', system-ui, sans-serif" }}
       >
+        {/* Mobile Sheet Grab Handle */}
+        <div
+          aria-hidden="true"
+          className={`sm:hidden w-10 h-1 rounded-full mx-auto mb-3.5 ${
+            isDark ? 'bg-white/25' : 'bg-[#2b0912]/20'
+          }`}
+        />
+
         {/* Top bar inside drawer */}
         <div
-          className={`flex items-center justify-between gap-4 pb-4 mb-3 border-b ${
+          className={`flex items-center justify-between gap-4 pb-3.5 mb-3 border-b ${
             isDark ? 'border-white/10' : 'border-black/10'
           }`}
         >
@@ -88,7 +96,7 @@ export function MobileNavDrawer({
               onNavigate('home');
               onClose();
             }}
-            className="inline-flex items-center gap-2.5 font-semibold text-[16px] tracking-[-0.02em]"
+            className="min-h-[44px] inline-flex items-center gap-2.5 font-semibold text-[16px] tracking-[-0.02em]"
           >
             <img
               src="/assets/hwi-aiktc-mark.png"
@@ -103,10 +111,10 @@ export function MobileNavDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close navigation menu"
-            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center border cursor-pointer transition-all duration-100 active:scale-[0.95] ${
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center border cursor-pointer transition-all duration-100 active:scale-[0.94] ${
               isDark
-                ? 'border-white/15 text-white hover:bg-white/10 bg-transparent'
-                : 'border-[#2b0912]/14 text-[#2b0912] hover:bg-[#2b0912]/5 bg-transparent'
+                ? 'border-white/16 text-white hover:bg-white/10 bg-white/[0.04]'
+                : 'border-[#2b0912]/14 text-[#2b0912] hover:bg-[#2b0912]/5 bg-[#2b0912]/[0.03]'
             }`}
           >
             <X size={18} aria-hidden="true" />
@@ -128,38 +136,38 @@ export function MobileNavDrawer({
                   onNavigate(route.page);
                   onClose();
                 }}
-                className={`min-h-[46px] px-3 py-2.5 rounded-[12px] flex items-center justify-between gap-3 transition-colors ${
+                className={`min-h-[48px] px-3 py-2.5 rounded-[14px] flex items-center justify-between gap-3 transition-[background-color,color,transform] duration-150 active:scale-[0.985] ${
                   isCurrent
                     ? isDark
-                      ? 'bg-white/12 text-white font-semibold'
+                      ? 'bg-[#be123c]/20 border border-[#fb7185]/35 text-white font-semibold'
                       : 'bg-[#140d0f] text-white font-semibold'
                     : isDark
-                      ? 'text-white/80 hover:bg-white/6 hover:text-white'
+                      ? 'text-white/85 hover:bg-white/[0.06] hover:text-white'
                       : 'text-[#140d0f] hover:bg-black/[0.04]'
                 }`}
               >
-                <span className="inline-flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-3">
                   <span
-                    className={`w-7 h-7 rounded-[8px] inline-flex items-center justify-center shrink-0 ${
+                    className={`w-8 h-8 rounded-[10px] inline-flex items-center justify-center shrink-0 ${
                       isCurrent
-                        ? 'bg-[#e11d48] text-white'
+                        ? 'bg-[#be123c] text-white'
                         : isDark
-                          ? 'bg-white/8 text-white/75'
-                          : 'bg-black/[0.05] text-[#521f2d]'
+                          ? 'bg-white/8 text-white/80'
+                          : 'bg-[#2b0912]/[0.06] text-[#521f2d]'
                     }`}
                   >
-                    <Icon size={15} strokeWidth={2} aria-hidden="true" />
+                    <Icon size={16} strokeWidth={2} aria-hidden="true" />
                   </span>
                   <span className="text-[15.5px]">{route.label}</span>
                 </span>
                 <span
-                  className={`text-[12px] ${
+                  className={`text-[12px] truncate ${
                     isCurrent
                       ? isDark
-                        ? 'text-[#fb7185]'
+                        ? 'text-[#fda4af]'
                         : 'text-white/75'
                       : isDark
-                        ? 'text-white/45'
+                        ? 'text-white/48'
                         : 'text-[#523940]'
                   }`}
                 >
@@ -176,13 +184,13 @@ export function MobileNavDrawer({
             }`}
           >
             <p
-              className={`px-1 mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] ${
-                isDark ? 'text-white/45' : 'text-[#523940]/70'
+              className={`px-1 mb-2.5 text-[11px] font-mono font-semibold uppercase tracking-[0.14em] ${
+                isDark ? 'text-white/50' : 'text-[#523940]/75'
               }`}
             >
               Official &amp; Partnerships
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               {utilityRoutes.map((route) => {
                 const isCurrent = activePage === route.page;
                 const Icon = route.icon;
@@ -196,49 +204,51 @@ export function MobileNavDrawer({
                       onNavigate(route.page);
                       onClose();
                     }}
-                    className={`p-3 rounded-[13px] border flex flex-col gap-1.5 transition-colors ${
+                    className={`min-h-[86px] p-3.5 rounded-[16px] border flex flex-col justify-between gap-2 transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] ${
                       isCurrent
                         ? isDark
-                          ? 'bg-[#e11d48]/18 border-[#fb7185]/50 text-white'
+                          ? 'bg-[#be123c]/20 border-[#fb7185]/55 text-white'
                           : 'bg-[#140d0f] border-[#140d0f] text-white'
                         : isDark
-                          ? 'bg-white/[0.04] border-white/10 text-white/85 hover:bg-white/[0.08]'
-                          : 'bg-[#f7f4ee] border-black/8 text-[#140d0f] hover:bg-black/[0.05]'
+                          ? 'bg-white/[0.04] border-white/12 text-white/90 hover:bg-white/[0.08]'
+                          : 'bg-[#f8f3f4] border-[#2b0912]/10 text-[#140d0f] hover:bg-[#2b0912]/[0.06]'
                     }`}
                   >
                     <span className="inline-flex items-center justify-between">
                       <Icon
-                        size={16}
+                        size={17}
                         strokeWidth={2}
                         className={
                           isCurrent
                             ? 'text-[#fb7185]'
                             : isDark
                               ? 'text-[#fb7185]'
-                              : 'text-[#e11d48]'
+                              : 'text-[#be123c]'
                         }
                         aria-hidden="true"
                       />
                       <ArrowUpRight
-                        size={13}
-                        className="opacity-50"
+                        size={14}
+                        className="opacity-55"
                         aria-hidden="true"
                       />
                     </span>
-                    <span className="text-[14.5px] font-semibold leading-tight">
-                      {route.label}
-                    </span>
-                    <span
-                      className={`text-[11.5px] leading-snug ${
-                        isCurrent
-                          ? 'text-white/75'
-                          : isDark
-                            ? 'text-white/50'
-                            : 'text-[#523940]'
-                      }`}
-                    >
-                      {route.hint}
-                    </span>
+                    <div>
+                      <span className="block text-[14.5px] font-semibold leading-tight">
+                        {route.label}
+                      </span>
+                      <span
+                        className={`block mt-0.5 text-[11.5px] leading-snug ${
+                          isCurrent
+                            ? 'text-white/75'
+                            : isDark
+                              ? 'text-white/55'
+                              : 'text-[#523940]'
+                        }`}
+                      >
+                        {route.hint}
+                      </span>
+                    </div>
                   </a>
                 );
               })}
@@ -246,9 +256,9 @@ export function MobileNavDrawer({
           </div>
         </nav>
 
-        {/* Primary Action */}
+        {/* Primary Action (Thumb Zone) */}
         <div
-          className={`mt-4 pt-4 border-t ${
+          className={`mt-4 pt-3.5 border-t ${
             isDark ? 'border-white/10' : 'border-black/10'
           }`}
         >
@@ -258,7 +268,7 @@ export function MobileNavDrawer({
               onClose();
               onOpenJoin();
             }}
-            className="w-full min-h-[46px] px-5 py-3 rounded-[12px] bg-[#be123c] hover:bg-[#e11d48] text-white text-[15px] font-medium whitespace-nowrap inline-flex items-center justify-center gap-2 cursor-pointer border-0 transition-all duration-150 active:scale-[0.97] shadow-[0_14px_28px_-12px_rgba(190,18,60,0.48)]"
+            className="w-full min-h-[52px] px-5 py-3 rounded-[14px] bg-[#be123c] hover:bg-[#e11d48] text-white text-[15px] font-semibold whitespace-nowrap inline-flex items-center justify-center gap-2 cursor-pointer border-0 transition-all duration-150 active:scale-[0.97] shadow-[0_14px_28px_-12px_rgba(190,18,60,0.52)]"
           >
             <span>Join Cohort &apos;26–27</span>
             <ArrowUpRight size={16} aria-hidden="true" />

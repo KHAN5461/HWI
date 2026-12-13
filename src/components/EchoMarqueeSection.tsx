@@ -32,13 +32,16 @@ export function EchoMarqueeSection() {
       const el = sectionRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const sectionTop = rect.top + window.scrollY;
-      const next = (window.scrollY - sectionTop + window.innerHeight) * 0.28;
+      const progress = Math.max(
+        0,
+        Math.min(1, (window.innerHeight - rect.top) / (window.innerHeight + rect.height))
+      );
+      const travel = progress * 420;
       if (row1Ref.current) {
-        row1Ref.current.style.transform = `translate3d(${next - 200}px, 0, 0)`;
+        row1Ref.current.style.transform = `translate3d(${-920 + travel}px, 0, 0)`;
       }
       if (row2Ref.current) {
-        row2Ref.current.style.transform = `translate3d(${-(next - 200)}px, 0, 0)`;
+        row2Ref.current.style.transform = `translate3d(${-260 - travel}px, 0, 0)`;
       }
     };
 
@@ -76,7 +79,7 @@ export function EchoMarqueeSection() {
           ref={row1Ref}
           className="flex gap-3 w-max"
           style={{
-            transform: 'translate3d(-200px, 0, 0)',
+            transform: 'translate3d(-920px, 0, 0)',
             willChange: 'transform',
           }}
         >
@@ -88,8 +91,7 @@ export function EchoMarqueeSection() {
               <img
                 src={src}
                 alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
+                decoding="async"
                 className="w-full h-full object-cover block"
               />
             </div>
@@ -101,7 +103,7 @@ export function EchoMarqueeSection() {
           ref={row2Ref}
           className="flex gap-3 w-max"
           style={{
-            transform: 'translate3d(200px, 0, 0)',
+            transform: 'translate3d(-260px, 0, 0)',
             willChange: 'transform',
           }}
         >
@@ -113,8 +115,7 @@ export function EchoMarqueeSection() {
               <img
                 src={src}
                 alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
+                decoding="async"
                 className="w-full h-full object-cover block"
               />
             </div>

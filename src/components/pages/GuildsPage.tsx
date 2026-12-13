@@ -78,14 +78,14 @@ export function GuildsPage({ onOpenModal }: GuildsPageProps) {
   }, [selectedGuildId]);
 
   return (
-    <div id="subpage-content" className="max-w-[1200px] mx-auto px-6 md:px-10 py-14 md:py-16 text-[#2b0912]">
+    <div id="subpage-content" className="max-w-[1200px] mx-auto px-5 sm:px-6 md:px-10 py-11 sm:py-14 md:py-16 text-[#2b0912]">
       {/* Interactive Architectural Guild Dossier Selector */}
-      <div className="grid grid-cols-12 gap-10 pb-20 border-b border-[#2b0912]/12 max-[900px]:grid-cols-1">
+      <div className="grid grid-cols-12 gap-7 md:gap-10 pb-14 md:pb-20 border-b border-[#2b0912]/12 max-[900px]:grid-cols-1">
         <div className="col-span-5 max-[900px]:col-span-1">
-          <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#be123c] mb-3">
+          <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-[#be123c] mb-2.5 sm:mb-3">
             Select a Guild Dossier · 01–04
           </p>
-          <p className="text-[15.5px] leading-[1.55] text-[#5a3842] mb-6">
+          <p className="text-[15px] sm:text-[15.5px] leading-[1.55] text-[#5a3842] mb-5 sm:mb-6">
             Inspect each house&apos;s production stack and weekly shipping tracks.
           </p>
 
@@ -93,7 +93,7 @@ export function GuildsPage({ onOpenModal }: GuildsPageProps) {
             ref={tabListRef}
             role="tablist"
             aria-label="Engineering practice guilds"
-            className="flex flex-col gap-2"
+            className="grid grid-cols-2 gap-2.5 lg:flex lg:flex-col lg:gap-2"
           >
             {CHAPTER_DATA.guilds.map((guild) => {
               const isSelected = guild.id === activeGuild.id;
@@ -104,10 +104,10 @@ export function GuildsPage({ onOpenModal }: GuildsPageProps) {
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => handleSelectGuild(guild.id)}
-                  className={`relative min-h-[56px] py-3.5 px-4 rounded-[14px] text-left flex items-center justify-between gap-4 transition-[background-color,color,transform] duration-150 active:scale-[0.985] cursor-pointer border ${
+                  className={`relative min-h-[60px] lg:min-h-[56px] py-3 px-3.5 sm:py-3.5 sm:px-4 rounded-[14px] text-left flex flex-col items-start justify-between lg:flex-row lg:items-center gap-1 lg:gap-4 transition-[background-color,color,transform] duration-150 active:scale-[0.98] cursor-pointer border overflow-hidden ${
                     isSelected
                       ? 'border-transparent text-white'
-                      : 'border-[#2b0912]/12 bg-white/75 text-[#5a3842] hover:text-[#2b0912] hover:bg-white'
+                      : 'border-[#2b0912]/12 bg-white/80 text-[#5a3842] hover:text-[#2b0912] hover:bg-white'
                   }`}
                 >
                   {isSelected && (
@@ -118,21 +118,21 @@ export function GuildsPage({ onOpenModal }: GuildsPageProps) {
                       className="absolute inset-0 rounded-[14px] bg-[#0b0708] shadow-[0_14px_30px_-14px_rgba(43,9,18,0.62)] pointer-events-none"
                     />
                   )}
-                  <div className="relative z-10 flex items-baseline">
+                  <div className="relative z-10 flex items-baseline min-w-0 max-w-full">
                     <span
-                      className={`font-mono text-[12px] font-semibold mr-3 ${
+                      className={`font-mono text-[11.5px] sm:text-[12px] font-semibold mr-2 sm:mr-3 shrink-0 ${
                         isSelected ? 'text-[#fb7185]' : 'text-[#be123c]'
                       }`}
                     >
                       {guild.code}
                     </span>
-                    <span className="text-[18px] font-medium tracking-[-0.015em]">
+                    <span className="text-[15.5px] sm:text-[18px] font-medium tracking-[-0.015em] truncate">
                       {guild.name}
                     </span>
                   </div>
                   <span
-                    className={`relative z-10 text-[13px] font-medium whitespace-nowrap ${
-                      isSelected ? 'text-white/78' : 'text-[#5a3842]'
+                    className={`relative z-10 text-[11.5px] sm:text-[13px] font-medium truncate max-w-full lg:whitespace-nowrap ${
+                      isSelected ? 'text-white/75' : 'text-[#5a3842]'
                     }`}
                   >
                     {guild.focus}
@@ -146,51 +146,51 @@ export function GuildsPage({ onOpenModal }: GuildsPageProps) {
         {/* Active Guild Dossier Spotlight */}
         <div
           data-dark-section="true"
-          className="col-span-7 max-[900px]:col-span-1 rounded-[22px] bg-[#0b0708] text-white border border-white/10 shadow-[0_24px_54px_-22px_rgba(190,18,60,0.28)] p-8 md:p-11 flex flex-col justify-between gap-10"
+          className="col-span-7 max-[900px]:col-span-1 rounded-[22px] bg-[#0b0708] text-white border border-white/10 shadow-[0_24px_54px_-22px_rgba(190,18,60,0.28)] p-6 sm:p-8 md:p-11 flex flex-col justify-between gap-7 sm:gap-10"
         >
           <div>
-            <div className="flex items-center justify-between gap-4 text-[13px] text-white/65 mb-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] sm:text-[13px] text-white/65 mb-5 sm:mb-6">
               <span className="font-mono font-semibold text-[#fb7185]">
                 Guild {activeGuild.code} · {activeGuild.focus}
               </span>
-              <span className="font-mono text-[12.5px] font-medium">{CHAPTER_DATA.brand.coordinates}</span>
+              <span className="font-mono text-[12px] sm:text-[12.5px] font-medium">{CHAPTER_DATA.brand.coordinates}</span>
             </div>
 
             <h3
               key={`heading-${activeGuild.id}`}
-              className="clip-line-fast text-[clamp(32px,3.6vw,50px)] font-normal leading-[1.04] tracking-[-0.03em] text-white mb-4"
+              className="clip-line-fast text-[clamp(30px,3.6vw,50px)] font-normal leading-[1.04] tracking-[-0.03em] text-white mb-3.5 sm:mb-4"
             >
               {activeGuild.name}
             </h3>
-            <p className="text-[18px] leading-[1.55] text-white/78 max-w-[48ch] mb-8">
+            <p className="text-[16px] sm:text-[18px] leading-[1.55] text-white/78 max-w-[48ch] mb-6 sm:mb-8">
               {activeGuild.tagline}
             </p>
 
-            <div className="pt-6 border-t border-white/12">
+            <div className="pt-5 sm:pt-6 border-t border-white/12">
               <div className="font-mono text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[#fb7185] mb-3.5">
                 Core Production Stack
               </div>
               <div
                 ref={chipsContainerRef}
-                className="grid grid-cols-2 sm:grid-cols-4 gap-3"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3"
               >
                 {activeGuild.stack.map((tech, idx) => (
                   <div
                     key={`${activeGuild.id}-${tech}`}
-                    className="guild-stack-chip py-3.5 px-3.5 rounded-[12px] bg-white/[0.05] border border-white/12 hover:border-[#be123c]/70 transition-colors"
+                    className="guild-stack-chip py-3 px-3 sm:py-3.5 sm:px-3.5 rounded-[12px] bg-white/[0.05] border border-white/12 hover:border-[#be123c]/70 transition-colors"
                   >
-                    <div className="font-mono text-[11.5px] font-semibold text-[#fb7185]/85 mb-1">
+                    <div className="font-mono text-[11px] sm:text-[11.5px] font-semibold text-[#fb7185]/85 mb-1">
                       0{idx + 1}
                     </div>
-                    <div className="text-[14.5px] font-medium text-white">{tech}</div>
+                    <div className="text-[14px] sm:text-[14.5px] font-medium text-white">{tech}</div>
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-white/12">
-            <p className="text-[14px] text-white/68">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-5 sm:pt-6 border-t border-white/12">
+            <p className="text-[13.5px] sm:text-[14px] text-white/68">
               Open to all AIKTC departments · Weekly mentor code reviews
             </p>
             <button
@@ -198,7 +198,7 @@ export function GuildsPage({ onOpenModal }: GuildsPageProps) {
               onClick={() =>
                 onOpenModal({ mode: 'join', preselectGuild: activeGuild.name })
               }
-              className="min-h-[44px] px-5 py-2.5 rounded-[10px] bg-[#be123c] hover:bg-[#e11d48] text-white text-[14px] font-medium transition-[background-color,transform] duration-150 active:scale-[0.97] shadow-[0_12px_26px_-10px_rgba(190,18,60,0.5)] cursor-pointer border-0 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] px-5 py-2.5 rounded-[11px] sm:rounded-[10px] bg-[#be123c] hover:bg-[#e11d48] text-white text-[14.5px] sm:text-[14px] font-medium transition-[background-color,transform] duration-150 active:scale-[0.97] shadow-[0_12px_26px_-10px_rgba(190,18,60,0.5)] cursor-pointer border-0 inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <span>Apply to {activeGuild.name}</span>
               <ArrowUpRight size={15} aria-hidden="true" />
@@ -208,34 +208,34 @@ export function GuildsPage({ onOpenModal }: GuildsPageProps) {
       </div>
 
       {/* Complete 4-Guild Directory Blueprint */}
-      <div className="py-16 border-b border-[#2b0912]/12">
-        <p className="font-mono text-[12px] uppercase tracking-[0.14em] font-semibold text-[#be123c] mb-3">
+      <div className="py-12 sm:py-16 border-b border-[#2b0912]/12">
+        <p className="font-mono text-[12px] uppercase tracking-[0.14em] font-semibold text-[#be123c] mb-4 sm:mb-3">
           Full Guild Blueprint
         </p>
-        <div className="grid grid-cols-4 gap-6 max-[960px]:grid-cols-2 max-[560px]:grid-cols-1">
+        <div className="grid grid-cols-4 gap-4 sm:gap-6 max-[960px]:grid-cols-2 max-[560px]:grid-cols-1">
           {CHAPTER_DATA.guilds.map((g) => (
             <article
               key={g.id}
-              className="pt-5 border-t border-[#2b0912]/15 flex flex-col justify-between gap-5"
+              className="pt-5 border-t border-[#2b0912]/15 flex flex-col justify-between gap-4 sm:gap-5 max-[560px]:rounded-[16px] max-[560px]:bg-white max-[560px]:border max-[560px]:border-[#2b0912]/10 max-[560px]:p-5 max-[560px]:shadow-[0_12px_26px_-18px_rgba(43,9,18,0.18)]"
             >
               <div>
                 <div className="font-mono text-[12px] font-semibold text-[#be123c] mb-2">
                   {g.code} · {g.focus}
                 </div>
-                <h3 className="text-[22px] font-medium tracking-[-0.02em] text-[#2b0912] mb-2">
+                <h3 className="text-[20px] sm:text-[22px] font-medium tracking-[-0.02em] text-[#2b0912] mb-2">
                   {g.name}
                 </h3>
-                <p className="text-[15px] leading-[1.55] text-[#5a3842] mb-4">
+                <p className="text-[14.5px] sm:text-[15px] leading-[1.55] text-[#5a3842] mb-3.5 sm:mb-4">
                   {g.tagline}
                 </p>
-                <p className="text-[13px] font-mono font-medium text-[#6e4b55]">
+                <p className="text-[12.5px] sm:text-[13px] font-mono font-medium text-[#6e4b55]">
                   {g.stack.join(' · ')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onOpenModal({ mode: 'join', preselectGuild: g.name })}
-                className="self-start min-h-[44px] px-2.5 -ml-2.5 rounded-[8px] text-[14px] font-semibold text-[#2b0912] hover:text-[#be123c] hover:bg-[#be123c]/[0.06] bg-transparent border-0 cursor-pointer inline-flex items-center gap-1 whitespace-nowrap transition-[color,background-color,transform] duration-150 active:scale-[0.97]"
+                className="self-start min-h-[44px] px-2.5 -ml-2.5 rounded-[9px] text-[14px] font-semibold text-[#2b0912] hover:text-[#be123c] hover:bg-[#be123c]/[0.06] bg-transparent border-0 cursor-pointer inline-flex items-center gap-1 whitespace-nowrap transition-[color,background-color,transform] duration-150 active:scale-[0.97] max-[560px]:w-full max-[560px]:justify-between max-[560px]:ml-0 max-[560px]:px-3.5 max-[560px]:bg-[#f8f3f4] max-[560px]:border max-[560px]:border-[#2b0912]/10"
               >
                 <span>Join {g.name}</span>
                 <ArrowUpRight size={14} aria-hidden="true" />

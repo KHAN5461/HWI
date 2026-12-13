@@ -36,6 +36,12 @@
     overflow-x: clip;
   }
 
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
   a {
     color: inherit;
     text-decoration: none;
@@ -1046,6 +1052,72 @@ body.ready .fade-up {
   color: var(--ink);
 }
 
+@keyframes sheetRiseUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.mobile-sheet-enter {
+  animation: sheetRiseUp 0.28s var(--ease) both;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Native thumb-zone Bottom Sheet for modals on mobile <= 640px */
+@media (max-width: 640px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-card {
+    max-width: 100%;
+    border-radius: 26px 26px 0 0;
+    border-bottom: 0;
+    max-height: 90svh;
+    overflow-y: auto;
+    padding: 14px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+    animation: sheetRiseUp 0.28s var(--ease) both;
+  }
+
+  .modal-title {
+    font-size: 21px;
+  }
+
+  .modal-field input,
+  .modal-field select {
+    height: 48px;
+    font-size: 16px;
+    border-radius: 12px;
+  }
+
+  .modal-actions {
+    margin-top: 10px;
+  }
+
+  .modal-actions .btn {
+    width: 100%;
+    min-height: 50px;
+    height: 50px;
+    justify-content: center;
+    padding: 0 52px 0 22px;
+    font-size: 15px;
+  }
+}
+
 /* Adaptive mobile & tablet navbar switch <= 960px */
 @media (max-width: 960px) {
   .nav {
@@ -1147,7 +1219,18 @@ body.ready .fade-up {
   }
 
   .hero-cta {
-    bottom: 6vh;
+    bottom: max(5.5svh, 24px);
+    left: var(--gut);
+    right: var(--gut);
+  }
+
+  .hero-cta .btn.lg {
+    width: 100%;
+    max-width: 340px;
+    min-height: 50px;
+    height: 50px;
+    justify-content: center;
+    font-size: 15px;
   }
 
   #stmt {
@@ -2621,10 +2704,12 @@ body.ready .fade-up {
   transform: scale(0);
   transform-origin: 100% 50%;
   pointer-events: none;
+  visibility: hidden;
   transition:
     transform 0.35s var(--ease),
     width 0.6s var(--ease) 0.16s,
-    margin 0.35s var(--ease);
+    margin 0.35s var(--ease),
+    visibility 0s linear 0.35s;
 }
 
 .morph-pill-cta.is-open {
@@ -2632,6 +2717,23 @@ body.ready .fade-up {
   margin-left: 8px;
   transform: scale(1);
   pointer-events: auto;
+  visibility: visible;
+  transition:
+    transform 0.35s var(--ease),
+    width 0.6s var(--ease) 0.16s,
+    margin 0.35s var(--ease),
+    visibility 0s linear 0s;
+}
+
+/* Responsive desktop-only scroll runway for PeelingEventStack */
+.peel-stack-section {
+  height: auto;
+}
+
+@media (min-width: 768px) {
+  .peel-stack-section {
+    height: var(--peel-desktop-h, 252svh);
+  }
 }
 
 .morph-pill-cta .btn {
@@ -2969,20 +3071,27 @@ body.ready .fade-up {
   }
 
   .morph-nav.is-mode-tabs .morph-link {
-    width: 40px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
     justify-content: center;
     gap: 6px;
     border-radius: 999px;
-    opacity: 0.74;
+    opacity: 0.78;
     animation: morphIconIn 0.34s var(--ease) both;
     animation-delay: calc(var(--morph-stagger, 0) * 35ms);
     transition:
-      background-color 0.24s var(--ease),
-      color 0.22s ease,
-      padding 0.28s var(--ease),
+      background-color 0.2s var(--ease),
+      color 0.2s ease,
+      padding 0.24s var(--ease),
+      transform 0.12s var(--ease),
       opacity 0.2s ease;
+  }
+
+  .morph-nav.is-mode-tabs .morph-link:active {
+    transform: scale(0.93);
   }
 
   .morph-nav.is-mode-tabs .morph-link::after {
@@ -3182,27 +3291,39 @@ body.ready .fade-up {
     position: relative;
     height: auto;
     min-height: 0;
-    padding: 64px 20px;
-    gap: 36px;
+    padding: 56px 20px 60px;
+    gap: 28px;
   }
 
   .h-manifesto-track {
     width: 100%;
     padding: 0;
     flex-wrap: wrap;
-    gap: 12px 14px;
+    align-items: center;
+    gap: 10px 12px;
   }
 
   .h-manifesto-word {
-    font-size: clamp(32px, 8.6vw, 52px);
+    font-size: clamp(30px, 8.2vw, 48px);
+    line-height: 1.06;
     opacity: 1;
     transform: none;
   }
 
   .h-manifesto-stamp {
-    padding: 10px 14px;
+    min-height: 50px;
+    padding: 10px 15px;
+    border-radius: 14px;
     opacity: 1;
     transform: rotate(0deg);
+  }
+
+  .h-manifesto-stamp:active {
+    transform: scale(0.97);
+  }
+
+  .h-manifesto-stamp-title {
+    font-size: 14.5px;
   }
 }
 
@@ -3543,6 +3664,10 @@ body.ready .fade-up {
     grid-template-columns: 1fr;
     gap: 20px;
     pointer-events: auto;
+  }
+
+  .flock-columns.hidden {
+    display: none;
   }
 
   .flock-col {

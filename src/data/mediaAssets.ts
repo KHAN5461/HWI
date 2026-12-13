@@ -1,3 +1,11 @@
+import hackathonStudioImg from '../assets/images/aiktc_hackathon_studio_1797078113000.jpg';
+import campusBtsCodingImg from '../assets/images/hwi_campus_bts_coding_1797100257345.jpg';
+import campusBtsDemoImg from '../assets/images/hwi_campus_bts_demo_1797100257425.jpg';
+import flagshipHackathonImg from '../assets/images/hwi_flagship_hackathon_1797100255271.jpg';
+import neuralAiLabImg from '../assets/images/hwi_neural_ai_lab_1797100256797.jpg';
+import webOrientationImg from '../assets/images/hwi_web_orientation_1797100256447.jpg';
+import weekendBuildathonImg from '../assets/images/hwi_weekend_buildathon_1797100255268.jpg';
+
 export interface EventVisualMeta {
   image: string;
   alt: string;
@@ -19,9 +27,16 @@ export interface CampusBtsFrame {
   offsetClass: string;
 }
 
+export const VISION_STAGE_IMAGES = {
+  guildSprints: hackathonStudioImg,
+  buildathons: flagshipHackathonImg,
+  mentorship: webOrientationImg,
+  network: weekendBuildathonImg,
+} as const;
+
 export const EVENT_VISUAL_MAP: Record<string, EventVisualMeta> = {
   'flagship-36h-hackathon': {
-    image: '/src/assets/images/hwi_flagship_hackathon_1797100255271.jpg',
+    image: flagshipHackathonImg,
     alt: 'AIKTC engineering teams coding late at night under crimson spotlights during the 36-hour flagship campus hackathon',
     frameColor: '#be123c',
     fallbackGradient: 'linear-gradient(135deg, #2b0912 0%, #881337 55%, #140d0f 100%)',
@@ -29,7 +44,7 @@ export const EVENT_VISUAL_MAP: Record<string, EventVisualMeta> = {
     ctaLabel: 'Pre-Register Team',
   },
   'cohort-26-27-drive': {
-    image: '/src/assets/images/aiktc_hackathon_studio_1797078113000.jpg',
+    image: hackathonStudioImg,
     alt: 'HWI x AIKTC student builders collaborating around laptops during Cohort 26-27 contributor onboarding',
     frameColor: '#881337',
     fallbackGradient: 'linear-gradient(135deg, #140d0f 0%, #3f1d28 60%, #0b0708 100%)',
@@ -37,7 +52,7 @@ export const EVENT_VISUAL_MAP: Record<string, EventVisualMeta> = {
     ctaLabel: 'Apply for Cohort',
   },
   'weekend-guild-buildathon': {
-    image: '/src/assets/images/hwi_weekend_buildathon_1797100255268.jpg',
+    image: weekendBuildathonImg,
     alt: 'Mixed-guild student squad sketching system architecture on a glass whiteboard at a 6-hour weekend buildathon',
     frameColor: '#1e3a5f',
     fallbackGradient: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #0b0f19 100%)',
@@ -45,7 +60,7 @@ export const EVENT_VISUAL_MAP: Record<string, EventVisualMeta> = {
     ctaLabel: 'Reserve Buildathon Seat',
   },
   'neural-forge-ai-lab': {
-    image: '/src/assets/images/hwi_neural_ai_lab_1797100256797.jpg',
+    image: neuralAiLabImg,
     alt: 'Students building and deploying live AI web workflows in the Neural Forge lab at AIKTC New Panvel',
     frameColor: '#9a3412',
     fallbackGradient: 'linear-gradient(135deg, #1c100b 0%, #7c2d12 58%, #0b0708 100%)',
@@ -53,7 +68,7 @@ export const EVENT_VISUAL_MAP: Record<string, EventVisualMeta> = {
     ctaLabel: 'Pre-Register AI Lab',
   },
   'web-dev-orientation-2026': {
-    image: '/src/assets/images/hwi_web_orientation_1797100256447.jpg',
+    image: webOrientationImg,
     alt: 'Senior student mentor guiding a fresher through four live web mini-projects during the AIKTC Web Development Orientation',
     frameColor: '#1f4d3b',
     fallbackGradient: 'linear-gradient(135deg, #0d1f18 0%, #1f4d3b 58%, #0b0708 100%)',
@@ -73,7 +88,7 @@ export const EVENT_DISPLAY_ORDER = [
 export const CAMPUS_BTS_FRAMES: readonly CampusBtsFrame[] = [
   {
     id: 'bts-wireframe-chai',
-    image: '/src/assets/images/hwi_campus_bts_coding_1797100257345.jpg',
+    image: campusBtsCodingImg,
     alt: 'Candid behind-the-scenes shot of AIKTC student designers sketching UI wireframes with notebooks and chai',
     caption: 'Wireframes & late-evening chai · New Panvel',
     tag: 'BTS 01',
@@ -84,7 +99,7 @@ export const CAMPUS_BTS_FRAMES: readonly CampusBtsFrame[] = [
   },
   {
     id: 'bts-demo-projector',
-    image: '/src/assets/images/hwi_campus_bts_demo_1797100257425.jpg',
+    image: campusBtsDemoImg,
     alt: 'Student engineer presenting a live web prototype on the campus seminar room projector',
     caption: 'Live URL demos — zero slide decks',
     tag: 'BTS 02',
@@ -95,7 +110,7 @@ export const CAMPUS_BTS_FRAMES: readonly CampusBtsFrame[] = [
   },
   {
     id: 'bts-auditorium-sprint',
-    image: '/src/assets/images/hwi_flagship_hackathon_1797100255271.jpg',
+    image: flagshipHackathonImg,
     alt: 'Wide night shot of the AIKTC auditorium filled with builders during the 36-hour sprint',
     caption: '36-Hour Flagship Auditorium Floor',
     tag: 'BTS 03',
@@ -106,7 +121,7 @@ export const CAMPUS_BTS_FRAMES: readonly CampusBtsFrame[] = [
   },
   {
     id: 'bts-guild-whiteboard',
-    image: '/src/assets/images/hwi_weekend_buildathon_1797100255268.jpg',
+    image: weekendBuildathonImg,
     alt: 'Guild leads reviewing backend architecture on a transparent glass board during a Saturday buildathon',
     caption: 'Alternate-Saturday Guild Sync',
     tag: 'BTS 04',

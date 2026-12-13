@@ -152,11 +152,11 @@ export function VerifyPage() {
   };
 
   return (
-    <div id="subpage-content" className="max-w-[1200px] mx-auto px-6 md:px-10 py-14 md:py-16 text-[#2b0912]">
-      <div className="grid grid-cols-12 gap-10 items-start max-[900px]:grid-cols-1">
+    <div id="subpage-content" className="max-w-[1200px] mx-auto px-5 sm:px-6 md:px-10 py-11 sm:py-14 md:py-16 text-[#2b0912]">
+      <div className="grid grid-cols-12 gap-7 md:gap-10 items-start max-[900px]:grid-cols-1">
         {/* Left 7 Cols: Live Verification Vault Console */}
         <div className="col-span-7 max-[900px]:col-span-1">
-          <div className="rounded-[20px] bg-white border border-[#2b0912]/12 shadow-[0_18px_42px_-24px_rgba(43,9,18,0.22)] p-7 md:p-8">
+          <div className="rounded-[20px] bg-white border border-[#2b0912]/12 shadow-[0_18px_42px_-24px_rgba(43,9,18,0.22)] p-5 sm:p-7 md:p-8">
             <form onSubmit={handleVerify} noValidate className="flex gap-3 max-[600px]:flex-col">
               <label htmlFor="credential-id-input" className="sr-only">
                 Chapter credential ID
@@ -168,12 +168,12 @@ export function VerifyPage() {
                 onChange={(e) => setVerifyInput(e.target.value)}
                 placeholder={CHAPTER_DATA.verify.formatExample}
                 disabled={loadingRegistry}
-                className="flex-1 min-h-[48px] px-4 rounded-[10px] border border-[#2b0912]/15 bg-[#f8f3f4] text-[15px] font-mono tracking-[0.04em] text-[#2b0912] placeholder:text-[#5a3842]/60 outline-none focus:border-[#be123c] focus:bg-white transition-colors duration-75"
+                className="flex-1 min-h-[48px] px-4 rounded-[11px] sm:rounded-[10px] border border-[#2b0912]/15 bg-[#f8f3f4] text-[16px] sm:text-[15px] font-mono tracking-[0.04em] text-[#2b0912] placeholder:text-[#5a3842]/60 outline-none focus:border-[#be123c] focus:bg-white transition-colors duration-75"
               />
               <button
                 type="submit"
                 disabled={loadingRegistry || !records}
-                className="min-h-[48px] px-6 rounded-[10px] bg-[#be123c] hover:bg-[#e11d48] disabled:opacity-60 text-white text-[14.5px] font-medium inline-flex items-center justify-center gap-2 transition-[background-color,transform] duration-75 active:scale-[0.97] shadow-[0_10px_24px_-10px_rgba(190,18,60,0.45)] cursor-pointer border-0 whitespace-nowrap shrink-0"
+                className="w-full min-[600px]:w-auto min-h-[50px] sm:min-h-[48px] px-6 rounded-[11px] sm:rounded-[10px] bg-[#be123c] hover:bg-[#e11d48] disabled:opacity-60 text-white text-[15px] sm:text-[14.5px] font-medium inline-flex items-center justify-center gap-2 transition-[background-color,transform] duration-75 active:scale-[0.97] shadow-[0_10px_24px_-10px_rgba(190,18,60,0.45)] cursor-pointer border-0 whitespace-nowrap shrink-0"
               >
                 {loadingRegistry ? (
                   <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -184,19 +184,21 @@ export function VerifyPage() {
               </button>
             </form>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-[13.5px] text-[#5a3842]">
-              <span className="font-medium">Verify an official ID:</span>
-              {SAMPLE_IDS.map((sample) => (
-                <button
-                  key={sample}
-                  type="button"
-                  disabled={loadingRegistry || !records}
-                  onClick={() => quickVerify(sample)}
-                  className="font-mono text-[12.5px] font-medium min-h-[44px] px-3.5 rounded-[8px] bg-[#f8f3f4] hover:bg-[#0b0708] hover:text-white text-[#2b0912] border border-[#2b0912]/12 cursor-pointer transition-[background-color,color,transform] duration-75 active:scale-[0.97] whitespace-nowrap disabled:opacity-50"
-                >
-                  {sample}
-                </button>
-              ))}
+            <div className="mt-4 space-y-2 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-2 text-[13.5px] text-[#5a3842]">
+              <span className="block sm:inline font-medium">Verify an official ID:</span>
+              <div className="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar items-center gap-2 pb-0.5 sm:pb-0">
+                {SAMPLE_IDS.map((sample) => (
+                  <button
+                    key={sample}
+                    type="button"
+                    disabled={loadingRegistry || !records}
+                    onClick={() => quickVerify(sample)}
+                    className="shrink-0 font-mono text-[12.5px] font-medium min-h-[44px] px-3.5 rounded-[9px] sm:rounded-[8px] bg-[#f8f3f4] hover:bg-[#0b0708] hover:text-white text-[#2b0912] border border-[#2b0912]/12 cursor-pointer transition-[background-color,color,transform] duration-75 active:scale-[0.97] whitespace-nowrap disabled:opacity-50"
+                  >
+                    {sample}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {registryError && (
@@ -209,7 +211,7 @@ export function VerifyPage() {
             )}
 
             {verifyResult && (
-              <div className="mt-7">
+              <div className="mt-6 sm:mt-7">
                 {verifyResult.state === 'verified' ? (
                   <div
                     key={stampKey}
@@ -217,25 +219,25 @@ export function VerifyPage() {
                     data-dark-section="true"
                     onPointerMove={handleFoilPointerMove}
                     onPointerLeave={handleFoilPointerLeave}
-                    className="verify-foil-card verify-stamp-in relative rounded-[18px] bg-[#0b0708] text-white p-7 border border-[#be123c]/45 shadow-[0_24px_54px_-22px_rgba(190,18,60,0.34)] overflow-hidden"
+                    className="verify-foil-card verify-stamp-in relative rounded-[18px] bg-[#0b0708] text-white p-5 sm:p-7 border border-[#be123c]/45 shadow-[0_24px_54px_-22px_rgba(190,18,60,0.34)] overflow-hidden"
                   >
                     <div className="verify-foil-sheen" aria-hidden="true" />
 
                     <div className="relative z-10">
-                      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-white/12">
+                      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-4 mb-4 sm:mb-5 border-b border-white/12">
                         <div className="inline-flex items-center gap-2 text-emerald-400 text-[13px] font-semibold">
                           <CheckCircle2 size={17} aria-hidden="true" />
                           <span>Official Verified Record</span>
                         </div>
-                        <span className="font-mono text-[13px] font-medium text-[#fb7185]">
+                        <span className="font-mono text-[12.5px] sm:text-[13px] font-medium text-[#fb7185]">
                           {verifyResult.record.id}
                         </span>
                       </div>
 
-                      <h3 className="text-[28px] font-medium tracking-[-0.02em] text-white mb-1">
+                      <h3 className="text-[24px] sm:text-[28px] font-medium tracking-[-0.02em] text-white mb-1">
                         {verifyResult.record.holderName}
                       </h3>
-                      <p className="text-[15px] font-medium text-[#fb7185] mb-5">
+                      <p className="text-[14.5px] sm:text-[15px] font-medium text-[#fb7185] mb-5">
                         {verifyResult.record.roleOrAward}
                       </p>
 
@@ -274,17 +276,17 @@ export function VerifyPage() {
                         </div>
                       </div>
 
-                      <div className="mt-6 pt-4 border-t border-white/12 flex flex-wrap items-center justify-between gap-3">
-                        <span className="font-mono text-[11.5px] font-medium uppercase tracking-[0.12em] text-white/50">
+                      <div className="mt-6 pt-4 border-t border-white/12 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <span className="font-mono text-[11px] sm:text-[11.5px] font-medium uppercase tracking-[0.12em] text-white/50">
                           HWI × AIKTC · Cryptographic Ledger Match
                         </span>
                         <button
                           type="button"
                           onClick={() => handleCopyLink(verifyResult.record.id)}
-                          className={`min-h-[44px] px-4 rounded-[9px] text-[13px] font-medium inline-flex items-center gap-1.5 cursor-pointer border-0 whitespace-nowrap transition-[background-color,transform] duration-150 active:scale-[0.97] ${
+                          className={`w-full sm:w-auto min-h-[48px] sm:min-h-[44px] px-4 rounded-[10px] sm:rounded-[9px] text-[13.5px] sm:text-[13px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer border-0 whitespace-nowrap transition-[background-color,transform] duration-150 active:scale-[0.97] ${
                             linkCopied
                               ? 'bg-emerald-600 text-white'
-                              : 'bg-white/12 hover:bg-[#be123c] text-white'
+                              : 'bg-white/14 hover:bg-[#be123c] text-white'
                           }`}
                         >
                           {linkCopied ? (
@@ -322,21 +324,21 @@ export function VerifyPage() {
 
         {/* Right 5 Cols: Schema Specification & Official Disclaimer */}
         <aside className="col-span-5 max-[900px]:col-span-1 space-y-6">
-          <div className="rounded-[18px] bg-white border border-[#2b0912]/12 shadow-[0_14px_34px_-22px_rgba(43,9,18,0.16)] p-7 space-y-5">
+          <div className="rounded-[18px] bg-white border border-[#2b0912]/12 shadow-[0_14px_34px_-22px_rgba(43,9,18,0.16)] p-5 sm:p-7 space-y-5">
             <div>
               <div className="text-[12.5px] font-mono font-semibold text-[#be123c] mb-1.5">
                 Verify Every Record
               </div>
-              <div className="font-mono text-[20px] font-medium text-[#2b0912] tracking-[0.03em]">
+              <div className="font-mono text-[17px] sm:text-[20px] font-medium text-[#2b0912] tracking-[0.03em] break-all sm:break-normal">
                 {CHAPTER_DATA.verify.formatExample}
               </div>
             </div>
 
-            <div className="pt-5 border-t border-[#2b0912]/10 text-[15px] leading-[1.6] text-[#5a3842]">
+            <div className="pt-5 border-t border-[#2b0912]/10 text-[14.5px] sm:text-[15px] leading-[1.6] text-[#5a3842]">
               {CHAPTER_DATA.verify.disclaimer} Records are fetched live from{' '}
               <code className="font-mono text-[13px] font-medium text-[#be123c]">/credentials.json</code>{' '}
               and support direct deep links via{' '}
-              <code className="font-mono text-[13px] font-medium">?id=HWI-AIKTC-2026-001</code>.
+              <code className="font-mono text-[13px] font-medium break-all sm:break-normal">?id=HWI-AIKTC-2026-001</code>.
             </div>
 
             <div className="pt-5 border-t border-[#2b0912]/10 space-y-2 text-[14.5px] text-[#5a3842]">

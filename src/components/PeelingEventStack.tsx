@@ -1,10 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, ArrowUpRight, Calendar, MapPin } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+} from 'lucide-react';
 import { CHAPTER_DATA, type ChapterEvent } from '../data/chapterData';
 import { EVENT_DISPLAY_ORDER, EVENT_VISUAL_MAP } from '../data/mediaAssets';
 import { scrollToTarget } from '../hooks/useLenisScroll';
+import {
+  computeNextDeckIndex,
+  computeSnapIndexFromScroll,
+  formatDeckCounter,
+} from '../utils/mobileDeckMath';
 import type { ModalContext } from './DemoModal';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -48,6 +60,8 @@ export function PeelingEventStack({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const activeIdxRef = useRef(0);
+  const mobileRailRef = useRef<HTMLDivElement | null>(null);
+  const [mobileIdx, setMobileIdx] = useState(0);
 
   const count = orderedEvents.length;
   const stepVh = 38;
@@ -205,6 +219,29 @@ export function PeelingEventStack({
     scrollToTarget(targetY);
   };
 
+  const handleMobileRailScroll = () => {
+    const rail = mobileRailRef.current;
+    if (!rail) return;
+    const firstCard = rail.querySelector<HTMLElement>('[data-mobile-event-card]');
+    const stride = firstCard ? firstCard.offsetWidth + 14 : rail.clientWidth * 0.86;
+    const next = computeSnapIndexFromScroll(rail.scrollLeft, stride, count);
+    setMobileIdx((prev) => (prev === next ? prev : next));
+  };
+
+  const scrollMobileDeckTo = (targetIdx: number) => {
+    const rail = mobileRailRef.current;
+    if (!rail) return;
+    const cards = rail.querySelectorAll<HTMLElement>('[data-mobile-event-card]');
+    const card = cards[targetIdx];
+    if (card) {
+      rail.scrollTo({
+        left: card.offsetLeft - 20,
+        behavior: 'smooth',
+      });
+      setMobileIdx(targetIdx);
+    }
+  };
+
   return (
     <section
       id="events-preview"
@@ -212,10 +249,12 @@ export function PeelingEventStack({
       data-dark-section="true"
       data-morph-section="events"
       aria-label="Chapter Events"
-      className="relative w-full bg-[#0b0708] text-white"
-      style={{
-        height: `calc(100svh + ${Math.max(0, count - 1) * stepVh}svh)`,
-      }}
+      className="peel-stack-section relative w-full bg-[#0b0708] text-white"
+      style={
+        {
+          '--peel-desktop-h': `calc(100svh + ${Math.max(0, count - 1) * stepVh}svh)`,
+        } as CSSProperties
+      }
     >
       {/* Desktop Sticky Stacking Stage */}
       <div className="hidden md:flex sticky top-0 h-[100svh] w-full flex-col justify-center overflow-hidden px-6 lg:px-10">
@@ -238,10 +277,10 @@ export function PeelingEventStack({
               <button
                 type="button"
                 onClick={() => onNavigate('events')}
-                className="min-h-[42px] px-4 rounded-full inline-flex items-center gap-1.5 text-[13.5px] font-medium text-white hover:text-[#fb7185] bg-white/[0.06] hover:bg-white/[0.11] border border-white/15 hover:border-[#fb7185]/60 cursor-pointer transition-colors"
+                className="min-h-[44px] px-4 rounded-full inline-flex items-center gap-1.5 text-[13.5px] font-medium text-white hover:text-[#fb7185] bg-white/[0.06] hover:bg-white/[0.11] border border-white/15 hover:border-[#fb7185]/60 cursor-pointer whitespace-nowrap transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.97]"
               >
                 <span>All Events</span>
-                <ArrowUpRight className="w-4 h-4" />
+                <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -350,10 +389,10 @@ export function PeelingEventStack({
                                 preselectEvent: ev.title,
                               })
                             }
-                            className="min-h-[44px] px-5 rounded-full bg-white text-[#0b0708] hover:bg-[#fb7185] hover:text-white font-semibold text-[13.5px] inline-flex items-center gap-2 border-0 cursor-pointer transition-colors"
+                            className="min-h-[44px] px-5 rounded-full bg-white text-[#0b0708] hover:bg-[#fb7185] hover:text-white font-semibold text-[13.5px] whitespace-nowrap inline-flex items-center gap-2 border-0 cursor-pointer transition-[background-color,color,transform] duration-150 active:scale-[0.97]"
                           >
-                            <span>View Event</span>
-                            <ArrowRight className="w-4 h-4" />
+                            <span>Reserve Seat</span>
+                            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -372,7 +411,7 @@ export function PeelingEventStack({
               <span>{pad2(count)}</span>
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap justify-end">
+            <div className="flex items-center gap-2 flex-wrap justify-end">
               {orderedEvents.map((ev, i) => {
                 const isActive = i === activeIndex;
                 return (
@@ -381,10 +420,10 @@ export function PeelingEventStack({
                     type="button"
                     onClick={() => jumpToCard(i)}
                     aria-label={`Jump to ${ev.title}`}
-                    className={`px-3 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-[0.12em] border cursor-pointer transition-all ${
+                    className={`min-h-[44px] min-w-[44px] px-3 rounded-full font-mono text-[11.5px] font-medium uppercase tracking-[0.12em] border cursor-pointer transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] ${
                       isActive
                         ? 'bg-[#be123c] border-[#fb7185]/70 text-white'
-                        : 'bg-white/[0.04] border-white/10 text-white/60 hover:text-white hover:border-white/25'
+                        : 'bg-white/[0.04] border-white/12 text-white/65 hover:text-white hover:border-white/30'
                     }`}
                   >
                     {pad2(i + 1)}
@@ -396,46 +435,92 @@ export function PeelingEventStack({
         </div>
       </div>
 
-      {/* Mobile Fallback List */}
-      <div className="md:hidden px-5 py-16 space-y-5">
-        <div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#fb7185] mb-2">
-            03 · Chapter Events
+      {/* Mobile Touch-First Horizontal Snap Card Deck (< 768px) */}
+      <div className="md:hidden py-14">
+        <div className="px-5 mb-5 flex items-end justify-between gap-4">
+          <div>
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#fb7185] mb-1.5">
+              03 · Chapter Events
+            </div>
+            <h2 className="m-0 font-bold tracking-[-0.03em] leading-[1.06] text-[1.75rem] text-white text-balance">
+              Rooms Built for Shipping
+            </h2>
           </div>
-          <h2 className="m-0 font-bold tracking-[-0.03em] leading-[1.06] text-[1.75rem] text-white">
-            Rooms Built for Shipping
-          </h2>
+
+          {variant === 'home' && (
+            <button
+              type="button"
+              onClick={() => onNavigate('events')}
+              className="min-h-[44px] px-3.5 rounded-full inline-flex items-center gap-1 text-[13px] font-medium text-white bg-white/[0.06] active:bg-white/[0.14] border border-white/15 cursor-pointer whitespace-nowrap shrink-0 transition-[background-color,transform] duration-150 active:scale-[0.96]"
+            >
+              <span>All</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
-        <div className="space-y-4">
-          {orderedEvents.map((ev) => {
+        {/* Horizontal Snap Carousel */}
+        <div
+          ref={mobileRailRef}
+          onScroll={handleMobileRailScroll}
+          className="no-scrollbar flex gap-3.5 overflow-x-auto snap-x snap-mandatory px-5 pb-2 scroll-pl-5"
+          aria-label="Swipeable chapter events"
+        >
+          {orderedEvents.map((ev, idx) => {
             const visual = EVENT_VISUAL_MAP[ev.id];
             return (
               <article
                 key={ev.id}
-                className="rounded-[18px] overflow-hidden border border-white/12 bg-[#140b0e]"
+                data-mobile-event-card
+                className="w-[84vw] max-w-[336px] shrink-0 snap-start rounded-[22px] overflow-hidden border border-white/14 bg-[#140b0e] shadow-[0_22px_48px_-24px_rgba(190,18,60,0.34)] flex flex-col justify-between"
               >
-                {visual?.image && (
-                  <div className="h-44 w-full overflow-hidden">
-                    <img
-                      src={visual.image}
-                      alt={ev.title}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover block"
-                    />
+                <div>
+                  {visual?.image && (
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#1b0c11]">
+                      <img
+                        src={visual.image}
+                        alt={ev.title}
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover block"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-[#140b0e] via-[#140b0e]/25 to-[#0b0708]/30"
+                      />
+                      <div className="absolute top-3 left-3.5 right-3.5 flex items-center justify-between gap-2 font-mono text-[11px] font-semibold tracking-[0.14em]">
+                        <span className="text-white/95 drop-shadow">
+                          {pad2(idx + 1)} / {pad2(count)}
+                        </span>
+                        <span className="uppercase text-[#fda4af]">
+                          {ev.category}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="px-5 pt-3.5 pb-4">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] font-medium text-white/68 mb-2">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-[#fb7185] shrink-0" aria-hidden="true" />
+                        <span>{ev.date}</span>
+                      </span>
+                    </div>
+
+                    <h3 className="m-0 text-[19px] font-semibold leading-[1.18] tracking-[-0.02em] text-white mb-2 text-balance">
+                      {ev.title}
+                    </h3>
+                    <p className="m-0 text-[14.5px] text-white/75 leading-[1.52] line-clamp-3 mb-3">
+                      {ev.summary}
+                    </p>
+                    <div className="flex items-center gap-1.5 text-[12.5px] text-white/58">
+                      <MapPin className="w-3.5 h-3.5 text-[#fb7185] shrink-0" aria-hidden="true" />
+                      <span className="truncate">{ev.venue}</span>
+                    </div>
                   </div>
-                )}
-                <div className="p-5">
-                  <div className="font-mono text-[10.5px] uppercase tracking-[0.15em] text-[#fda4af] mb-1.5">
-                    {ev.category} · {ev.date}
-                  </div>
-                  <h3 className="m-0 text-[18px] font-bold text-white mb-1.5">
-                    {ev.title}
-                  </h3>
-                  <p className="m-0 text-[14px] text-white/75 leading-[1.5] mb-4">
-                    {ev.summary}
-                  </p>
+                </div>
+
+                <div className="px-5 pb-5 pt-2">
                   <button
                     type="button"
                     onClick={() =>
@@ -444,15 +529,59 @@ export function PeelingEventStack({
                         preselectEvent: ev.title,
                       })
                     }
-                    className="min-h-[40px] px-4 rounded-full bg-white text-[#0b0708] text-[13px] font-semibold inline-flex items-center gap-1.5 border-0 cursor-pointer"
+                    className="w-full min-h-[48px] px-5 rounded-[13px] bg-white text-[#0b0708] hover:bg-[#fb7185] hover:text-white active:bg-[#be123c] active:text-white text-[14.5px] font-semibold whitespace-nowrap inline-flex items-center justify-center gap-2 border-0 cursor-pointer transition-[background-color,color,transform] duration-150 active:scale-[0.97]"
                   >
-                    <span>View Event</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <span>Reserve Seat</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                   </button>
                 </div>
               </article>
             );
           })}
+        </div>
+
+        {/* Mobile Deck Counter + Progress Indicators + Prev/Next Buttons */}
+        <div className="px-5 mt-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-[12px] font-semibold tracking-[0.14em] text-white/85">
+              {formatDeckCounter(mobileIdx, count)}
+            </span>
+            <div className="flex items-center gap-1.5" aria-hidden="true">
+              {orderedEvents.map((ev, i) => (
+                <span
+                  key={ev.id}
+                  className={`h-1.5 rounded-full transition-all duration-200 ${
+                    i === mobileIdx ? 'w-5 bg-[#be123c]' : 'w-1.5 bg-white/25'
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={mobileIdx === 0}
+              onClick={() =>
+                scrollMobileDeckTo(computeNextDeckIndex(mobileIdx, -1, count))
+              }
+              aria-label="Previous event card"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full border border-white/15 bg-white/[0.05] text-white disabled:opacity-35 inline-flex items-center justify-center cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.94]"
+            >
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              disabled={mobileIdx >= count - 1}
+              onClick={() =>
+                scrollMobileDeckTo(computeNextDeckIndex(mobileIdx, 1, count))
+              }
+              aria-label="Next event card"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full border border-white/15 bg-white/[0.05] text-white disabled:opacity-35 inline-flex items-center justify-center cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.94]"
+            >
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </section>

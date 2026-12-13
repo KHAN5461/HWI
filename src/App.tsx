@@ -4,7 +4,6 @@ import { CtaFaqFooter } from './components/CtaFaqFooter';
 import { DemoButton } from './components/DemoButton';
 import { DemoModal, type ModalContext } from './components/DemoModal';
 import { HomeChapterRail } from './components/HomeChapterRail';
-import { ChapterScrollRail } from './components/ChapterScrollRail';
 import { EntryLoader } from './components/EntryLoader';
 import { HomeSections } from './components/HomeSections';
 import { useLenisScroll } from './hooks/useLenisScroll';
@@ -60,14 +59,19 @@ const SUB_PAGES = new Set<SubPageId>([
 ]);
 
 type ViewTransitionDocument = Document & {
-  startViewTransition?: (updateCallback: () => void) => { finished: Promise<void> };
+  startViewTransition?: (updateCallback: () => void) => {
+    ready?: Promise<void>;
+    finished?: Promise<void>;
+  };
 };
 
 function runWithViewTransition(update: () => void): void {
   const doc = document as ViewTransitionDocument;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reduced && typeof doc.startViewTransition === 'function') {
-    doc.startViewTransition(update);
+    const vt = doc.startViewTransition(update);
+    vt?.ready?.catch(() => {});
+    vt?.finished?.catch(() => {});
   } else {
     update();
   }
@@ -195,7 +199,8 @@ export default function App() {
         ? stripEl.getBoundingClientRect().top
         : stripTopRef.current;
 
-      const isDarkZone = detectDarkZoneUnderNav(44);
+      const isDarkZone =
+        detectDarkZoneUnderNav(44) || (!isHome && activePage === 'events');
 
       const next = computeUnifiedNavState({
         activePage,
@@ -476,7 +481,6 @@ export default function App() {
             />
           </main>
           <EntryLoader />
-          <ChapterScrollRail />
         </>
       ) : (
         <main>

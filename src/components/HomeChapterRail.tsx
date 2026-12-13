@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { scrollToTarget } from '../hooks/useLenisScroll';
 
 interface ChapterWaypoint {
   id: string;
@@ -8,9 +9,9 @@ interface ChapterWaypoint {
 
 const HOME_CHAPTERS: readonly ChapterWaypoint[] = [
   { id: 'hero', index: '00', label: 'Hero' },
-  { id: 'split', index: '01', label: 'Vision' },
+  { id: 'split', index: '01', label: 'How We Build' },
   { id: 'manifesto-horizontal', index: '02', label: 'Manifesto' },
-  { id: 'events-preview', index: '03', label: 'Sprints' },
+  { id: 'events-preview', index: '03', label: 'Events' },
   { id: 'home-team-flock', index: '04', label: 'Core Team' },
   { id: 'cta-faq-footer', index: '05', label: 'Join' },
 ];
@@ -61,7 +62,11 @@ export function HomeChapterRail({ isDark }: HomeChapterRailProps) {
     const el = document.getElementById(id);
     if (!el) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    if (reduced) {
+      el.scrollIntoView({ behavior: 'auto', block: 'start' });
+      return;
+    }
+    scrollToTarget(`#${id}`);
   };
 
   return (

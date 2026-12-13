@@ -110,6 +110,10 @@ export function DemoModal({ context, onClose }: DemoModalProps) {
         aria-modal="true"
         aria-labelledby="modal-heading"
       >
+        <div
+          aria-hidden="true"
+          className="sm:hidden w-10 h-1 rounded-full bg-[#2b0912]/20 mx-auto mb-3.5"
+        />
         <div className="modal-header">
           <div>
             <h2 id="modal-heading" className="modal-title">

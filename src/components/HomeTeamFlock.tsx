@@ -5,7 +5,7 @@ import {
 } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight, ShieldCheck, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, ShieldCheck, X } from 'lucide-react';
 import { CHAPTER_DATA, type TeamMember } from '../data/chapterData';
 import {
   CAMPUS_BTS_FRAMES,
@@ -13,6 +13,11 @@ import {
   type CampusBtsFrame,
 } from '../data/mediaAssets';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import {
+  computeNextDeckIndex,
+  computeSnapIndexFromScroll,
+  formatDeckCounter,
+} from '../utils/mobileDeckMath';
 import {
   computeActiveFlockIndex,
   computeParallaxOffset,
@@ -62,6 +67,8 @@ export function HomeTeamFlock({ onNavigate }: HomeTeamFlockProps) {
   const [selectedLead, setSelectedLead] = useState<TeamMember | null>(null);
   const [activeLeadIdx, setActiveLeadIdx] = useState(0);
   const activeLeadIdxRef = useRef(0);
+  const mobileLeadRailRef = useRef<HTMLDivElement | null>(null);
+  const [mobileLeadIdx, setMobileLeadIdx] = useState(0);
 
   useFocusTrap(Boolean(selectedLead), modalCardRef, () => setSelectedLead(null));
 
@@ -184,6 +191,29 @@ export function HomeTeamFlock({ onNavigate }: HomeTeamFlockProps) {
     'rgba(76, 10, 30, 0.04)',
   ];
   const selectedAccent = selectedLead ? LEAD_CARD_ACCENTS[selectedLead.id] : null;
+
+  const handleMobileLeadScroll = () => {
+    const rail = mobileLeadRailRef.current;
+    if (!rail) return;
+    const firstCard = rail.querySelector<HTMLElement>('[data-mobile-lead-card]');
+    const stride = firstCard ? firstCard.offsetWidth + 12 : rail.clientWidth * 0.78;
+    const next = computeSnapIndexFromScroll(rail.scrollLeft, stride, leads.length);
+    setMobileLeadIdx((prev) => (prev === next ? prev : next));
+  };
+
+  const scrollMobileLeadTo = (targetIdx: number) => {
+    const rail = mobileLeadRailRef.current;
+    if (!rail) return;
+    const cards = rail.querySelectorAll<HTMLElement>('[data-mobile-lead-card]');
+    const card = cards[targetIdx];
+    if (card) {
+      rail.scrollTo({
+        left: card.offsetLeft - 20,
+        behavior: 'smooth',
+      });
+      setMobileLeadIdx(targetIdx);
+    }
+  };
 
   const renderFlockItem = (item: FlockItem) => {
     if (item.kind === 'bts') {
@@ -349,8 +379,144 @@ export function HomeTeamFlock({ onNavigate }: HomeTeamFlockProps) {
           </div>
         </div>
 
-        {/* Two Flanking Differential Parallax Columns (Leads + Campus BTS) */}
-        <div className="flock-columns isolate">
+        {/* Mobile Touch-First Core Lead Horizontal Deck + 2-Column BTS Mosaic (< 768px) */}
+        <div className="md:hidden -mx-6 mt-2">
+          <div
+            ref={mobileLeadRailRef}
+            onScroll={handleMobileLeadScroll}
+            className="no-scrollbar flex gap-3 overflow-x-auto snap-x snap-mandatory px-5 pb-2 scroll-pl-5"
+            aria-label="Swipeable core team leads"
+          >
+            {leads.map((member, memberIdx) => {
+              const accent = LEAD_CARD_ACCENTS[member.id];
+              return (
+                <button
+                  key={`mobile-${member.id}`}
+                  type="button"
+                  data-mobile-lead-card
+                  onClick={() => setSelectedLead(member)}
+                  className="w-[78vw] max-w-[296px] shrink-0 snap-start rounded-[22px] p-5 border border-white/14 text-left flex flex-col justify-between gap-5 cursor-pointer transition-transform duration-150 active:scale-[0.97] shadow-[0_20px_44px_-22px_rgba(0,0,0,0.6)]"
+                  style={{
+                    background:
+                      accent?.surface ??
+                      'linear-gradient(155deg, #1b0a0f 0%, #3a0d1c 100%)',
+                  }}
+                  aria-label={`Inspect profile for ${member.name}, ${member.role}`}
+                >
+                  <div className="flex items-center justify-between gap-2 w-full">
+                    <span
+                      className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em]"
+                      style={{ color: accent?.accent ?? '#fb7185' }}
+                    >
+                      0{memberIdx + 1} · {member.guild}
+                    </span>
+                    <span className="font-mono text-[11px] text-white/45 tabular-nums">
+                      #{accent?.credentialId.slice(-3) ?? `00${memberIdx + 1}`}
+                    </span>
+                  </div>
+
+                  <div className="py-1">
+                    <span className="block text-[46px] font-normal leading-none tracking-[-0.05em] text-white/95 mb-4">
+                      {member.initials}
+                    </span>
+                    <div className="text-[20px] font-semibold tracking-[-0.02em] text-white leading-tight">
+                      {member.name}
+                    </div>
+                    <p className="mt-1 text-[13.5px] font-medium text-white/80">
+                      {member.role}
+                    </p>
+                    <p className="mt-2 text-[12px] font-mono text-white/58 truncate">
+                      {member.skills.slice(0, 2).join(' · ')}
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t border-white/12 flex items-center justify-between text-[13px] font-medium text-white/90">
+                    <span>Inspect dossier</span>
+                    <ArrowUpRight size={15} className="text-[#fb7185]" aria-hidden="true" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Mobile Lead Deck Counter + Controls */}
+          <div className="px-5 mt-3.5 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="font-mono text-[12px] font-semibold tracking-[0.14em] text-white/85">
+                {formatDeckCounter(mobileLeadIdx, leads.length)}
+              </span>
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                {leads.map((m, i) => (
+                  <span
+                    key={m.id}
+                    className={`h-1.5 rounded-full transition-all duration-200 ${
+                      i === mobileLeadIdx ? 'w-5 bg-[#be123c]' : 'w-1.5 bg-white/25'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={mobileLeadIdx === 0}
+                onClick={() =>
+                  scrollMobileLeadTo(
+                    computeNextDeckIndex(mobileLeadIdx, -1, leads.length)
+                  )
+                }
+                aria-label="Previous team lead"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full border border-white/15 bg-white/[0.05] text-white disabled:opacity-35 inline-flex items-center justify-center cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.94]"
+              >
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={mobileLeadIdx >= leads.length - 1}
+                onClick={() =>
+                  scrollMobileLeadTo(
+                    computeNextDeckIndex(mobileLeadIdx, 1, leads.length)
+                  )
+                }
+                aria-label="Next team lead"
+                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full border border-white/15 bg-white/[0.05] text-white disabled:opacity-35 inline-flex items-center justify-center cursor-pointer transition-[background-color,transform] duration-150 active:scale-[0.94]"
+              >
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Compact 2-Column Campus BTS Mosaic */}
+          <div className="px-5 mt-7 grid grid-cols-2 gap-3">
+            {bts.map((frame) => (
+              <figure
+                key={`mobile-${frame.id}`}
+                className="relative aspect-[4/5] rounded-[16px] overflow-hidden border border-white/12 bg-[#140d0f] m-0"
+              >
+                <img
+                  src={frame.image}
+                  alt={frame.alt}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover block"
+                />
+                <div className="flock-bts-scrim" aria-hidden="true" />
+                <figcaption className="absolute left-3 right-3 bottom-3">
+                  <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#fb7185] mb-0.5">
+                    {frame.tag}
+                  </div>
+                  <p className="text-[12px] leading-[1.3] text-white/90 font-medium line-clamp-2 m-0">
+                    {frame.caption}
+                  </p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+
+        {/* Desktop Two Flanking Differential Parallax Columns (Leads + Campus BTS) */}
+        <div className="hidden md:grid flock-columns isolate">
           <div className="flock-col flock-col-left">
             {leftItems.map((item) => renderFlockItem(item))}
           </div>
@@ -360,7 +526,7 @@ export function HomeTeamFlock({ onNavigate }: HomeTeamFlockProps) {
         </div>
       </div>
 
-      {/* Focus-Trapped Lead Dossier Modal */}
+      {/* Focus-Trapped Lead Dossier Modal (Bottom Sheet on Mobile) */}
       {selectedLead && (
         <div
           className="modal-backdrop"
@@ -377,6 +543,10 @@ export function HomeTeamFlock({ onNavigate }: HomeTeamFlockProps) {
             aria-modal="true"
             aria-labelledby="home-lead-modal-heading"
           >
+            <div
+              aria-hidden="true"
+              className="sm:hidden w-10 h-1 rounded-full bg-[#2b0912]/20 mx-auto mb-3.5"
+            />
             <div className="modal-header">
               <div>
                 <p className="text-[12px] font-mono uppercase tracking-[0.14em] text-[#be123c] mb-1">

@@ -152,13 +152,17 @@ export function MorphNavbar({
 
           <div className="morph-actions">
             {isPill ? (
-              <div className={`morph-pill-cta ${showCta ? 'is-open' : ''}`}>
+              <div
+                aria-hidden={!showCta}
+                className={`morph-pill-cta ${showCta ? 'is-open' : ''}`}
+              >
                 <DemoButton
                   label="Join Cohort"
                   shortLabel="Join"
                   labelClassName="lbl"
                   onClick={onOpenJoin}
                   ariaLabel="Join Cohort from navigation"
+                  tabIndex={showCta ? 0 : -1}
                 />
               </div>
             ) : (

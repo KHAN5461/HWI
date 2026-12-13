@@ -9,6 +9,7 @@ interface DemoButtonProps {
   labelClassName?: string;
   onClick?: () => void;
   ariaLabel?: string;
+  tabIndex?: number;
 }
 
 export function DemoButton({
@@ -20,6 +21,7 @@ export function DemoButton({
   labelClassName,
   onClick,
   ariaLabel,
+  tabIndex,
 }: DemoButtonProps) {
   const classes = ['btn', large ? 'lg' : '', className].filter(Boolean).join(' ');
   return (
@@ -29,6 +31,7 @@ export function DemoButton({
       style={style}
       onClick={onClick}
       aria-label={ariaLabel}
+      tabIndex={tabIndex}
     >
       <span className={labelClassName}>
         {shortLabel ? (
