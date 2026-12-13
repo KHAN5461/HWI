@@ -1,0 +1,1008 @@
+# Video Ribbon — Vante Scroll Portfolio Hero (exact recreation prompt)
+
+Build a single-file, full-viewport, scroll-driven portfolio hero called **Vante**. On a near-black page, the two-part headline `CRAFT IN` / `MOTION` slides across the screen in opposite directions while a continuous ribbon of live video cards spirals around the viewer in 3D. It starts small along the bottom, swings close in a shallow curved arc, wraps around the left edge, runs away along the top and leaves top right. Then the cards land one by one in a calm 3×2 grid.
+
+Plain HTML, CSS and one vanilla ES module in one file. The only external resources are the Google Fonts, three.js 0.170.0 from jsDelivr and the eight video URLs listed below. Reproduce every value, string and timing exactly. The CSS, markup and script are given verbatim, so copy them without changes.
+
+Four rules define it:
+1. **Everything comes from one number.** Scroll progress `p` from 0 to 1, smoothed with `p += (target - p) * .09` each frame, drives everything. Scrolling back reverses it perfectly.
+2. **The ribbon runs on a fixed rail.** The path never moves. The ribbon only slides along it, card after card.
+3. **Text always reads correctly.** The cards are a two-sided strip. When a card is seen from behind on the near pass, the fragment shader flips `uv.x`, so videos are never mirrored.
+4. **The curve stays gentle up close.** The near pass is a shallow arc, about 5.4 to 7.6 units from the camera, so the middle card stays wide and flat. The far runs reach 24 units away, so the cards look tiny there.
+
+---
+
+## 1. Page basics
+
+- Title: `Vante — Craft in Motion`
+- Meta description: `A studio portfolio where a ribbon of live video work sweeps through space, then lands in a grid.`
+- Fonts: `https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600&display=swap`, with preconnects to fonts.googleapis.com and fonts.gstatic.com (crossorigin).
+- Import map: `three` → `https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js`
+- Colours: background `#0a0a0b`, ink `#f4f1ea`, mid `#8d8b86`, line `rgba(244,241,234,.14)`.
+- Structure: `#track` is 900vh tall and holds a sticky 100vh `.stage`.
+
+## 2. Videos (use these exact URLs)
+
+All are hosted with `Access-Control-Allow-Origin: *` and are loaded with `crossOrigin="anonymous"`, muted, looping and inline. Each one is a `THREE.VideoTexture`.
+
+1. Roadster 3D: `https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/roadster-3d-car-landing.mp4`
+2. Living Portrait: `https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/living-portrait-hero.mp4`
+3. Particle Self: `https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/oraciteslArea.mp4`
+4. Robot Jellyfish: `https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/medusa-jellyfish-hero.mp4`
+5. Ink Reveal: `https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/ink-reveal-hover.mp4`
+6. Space Voyage: `https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/space-voyage-video.mp4`
+7. Helion Dispatch: `https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/helion-dispatch-landing.mp4`
+8. Honey Bee: `https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/honey-bee-melli-landing.mp4`
+
+The first six land in the grid. The last two appear only in the ribbon. Videos play only while their card is visible.
+
+## 3. Layout
+
+- **Top left:** a small triangular mark and `VANTE`, then two boxed pager arrows `←` and `→` hanging from the top edge.
+- **Top centre:** `START A PROJECT →` in IBM Plex Mono with an underline.
+- **Top right:** a `LET'S TALK` pill with a dot and a `MENU` pill with a two-line icon.
+- **Bottom left:** `Concepts, explorations and interface experiments shared openly as part of our creative process.`
+- **Bottom centre:** `VISUALS / FILM / MUSIC / EXPERIMENTS`. **Bottom right:** `VIEW SHOWREEL` with a short line.
+- **Centre:** the caption `Exploring ideas through daily design practice.`, small and uppercase, between the two headline lines.
+- **Headline:** Inter Tight 400, `clamp(40px,6.7vw,130px)`, letter-spacing `-.055em`. The two lines are offset horizontally and stack about one line apart.
+
+## 4. First frame
+
+At `p = 0` the screen looks almost empty and technical. A soft lighter glow fades down from the top over 42% of the height. A hairline with a small `+` at its centre crosses at 37.5% of the height. Only the end of the headline shows: `IN` at the far left edge and the start of `M` at the far right edge, both low on the screen, with the caption low in the centre. The glow, hairline, pager and `START A PROJECT` link fade out by `p = .05`.
+
+## 5. Scroll timeline
+
+| Progress | What happens |
+|---|---|
+| 0–.12 | Headline and caption rise 34vh into place |
+| 0–.58 | `CRAFT IN` runs from -50vw to +76vw, `MOTION` runs the opposite way, crossing near .24 |
+| .14–.63 | Ribbon slides along the whole rail |
+| .52–.57 | Caption fades |
+| As each card leaves the rail | That card flies straight to its grid slot over .13 of scroll, so there is never an empty screen |
+| .72–.86 | A hairline draws across between the two rows |
+
+A card is on the rail until it reaches the end of it, then it switches to its grid pose. Each card flies in from its own side with a small tilt, eased with `1-(1-t)^3`. Top row cards come from above, bottom row cards from below, outer cards from the sides.
+
+## 6. The ribbon rail
+
+Built from 161 sampled points as a centripetal `CatmullRomCurve3`, read back by arc length into a table of 1201 points and tangents. For `t` in 0–1 and `ph` from `-1.5` to `2π + 1.35`:
+
+- `cs = cos(ph)`
+- `depth = cs > 0 ? 7.6 + 16.4 * cs^.9 : 7.6 + 2.2 * cs`
+- `edge = .84 + .5 * span(.14 - t, 0, .14) + .8 * span(t, .84, 1)`
+- `u = 2t - 1`
+- Point: `(edge * sin(ph) * depth * .561, .5 * sign(u) * |u|^1.4 * depth * .63, -depth)`
+
+Cards are 2.1 × 1.32 units with a gap of .03, so they read as one strip. Each is a `PlaneGeometry` with 28 × 3 segments whose vertices are rewritten every frame by walking the rail. The local up vector is world Y made perpendicular to the tangent.
+
+Camera: field of view 35°. Below 16:9 the field of view is recalculated with `atan(.561 / aspect)` so the horizontal view stays fixed and the ribbon is never squashed on a narrower window.
+
+## 7. Card shader
+
+A `ShaderMaterial` with an analytic rounded rectangle (`radius .018`), a cover fit from the video's aspect ratio, a dark placeholder of `vec3(.075)` until the video loads, a faint light edge, and `if(!gl_FrontFacing) uv.x = 1. - uv.x`. Output colour space is linear passthrough, with texture colour space `NoColorSpace`, so the videos keep their true colours.
+
+## 8. Grid
+
+Three columns and two rows on a plane at z = -8, 74% of the view width, gap 1.7% of that width. Below an aspect of .9 it becomes two columns and three rows at 88% width. Past `p = .86`, hovering a card shows a small ink pill with the design name that follows the cursor.
+
+## 9. CSS (use verbatim)
+
+```css
+:root{--bg:#0a0a0b;--ink:#f4f1ea;--mid:#8d8b86;--line:rgba(244,241,234,.14)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{font-family:'Inter Tight',system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+#track{height:900vh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--bg)}
+.hl{position:absolute;left:0;right:0;font-weight:400;font-size:clamp(40px,6.7vw,130px);line-height:1;letter-spacing:-.055em;white-space:nowrap;text-align:center;will-change:transform}
+#l1{top:calc(50% - .98em)}
+#l2{top:calc(50% + .03em)}
+#l1 span,#l2 span{display:inline-block}
+#l1 span{margin-right:15vw}
+#l2 span{margin-left:15vw}
+#cap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:15em;text-align:center;font-size:clamp(9px,.74vw,13px);font-weight:500;line-height:1.3;letter-spacing:.03em;text-transform:uppercase;color:var(--ink)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.top{position:absolute;left:32px;right:32px;top:26px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.top{justify-content:flex-start}.acts{margin-left:auto}
+#pager{display:flex;margin:-26px 0 0 28px;pointer-events:auto}
+#pager span{display:grid;place-items:center;width:44px;height:50px;border:1px solid var(--line);border-top:0;margin-left:-1px;font:400 11px 'IBM Plex Mono',monospace;color:var(--mid)}
+#glow{position:absolute;left:0;right:0;top:0;height:42%;background:linear-gradient(rgba(244,241,234,.1),rgba(244,241,234,0))}
+#cross{position:absolute;left:32px;right:32px;top:37.5%;height:1px;background:var(--line)}
+#cross i{position:absolute;left:50%;top:-.62em;margin-left:-.3em;font:400 13px 'IBM Plex Mono',monospace;color:var(--mid);background:var(--bg);padding:0 .3em;line-height:1.2}
+.logo{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:600;letter-spacing:.09em}
+.logo svg{width:22px;height:18px;fill:var(--ink)}
+.acts{display:flex;align-items:center;gap:7px;pointer-events:auto}
+.acts a{display:flex;align-items:center;gap:9px;height:32px;padding:0 15px;border:1px solid rgba(244,241,234,.55);border-radius:99px;color:var(--ink);text-decoration:none;font-size:12px;font-weight:500;letter-spacing:.06em;transition:background .2s,color .2s}
+.acts a:hover{background:var(--ink);color:var(--bg)}
+.acts a i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.acts a b{display:block;width:13px;height:7px;border-top:1px solid currentColor;border-bottom:1px solid currentColor}
+#hint{position:absolute;left:50%;top:33px;transform:translateX(-50%);font:400 11.5px 'IBM Plex Mono',monospace;letter-spacing:.06em;color:var(--ink);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.bot{position:absolute;left:32px;right:32px;bottom:26px;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;font-size:12.5px;line-height:1.35;pointer-events:none}
+.bot p{color:var(--ink);max-width:21em}
+.bot .mid{font:400 11.5px 'IBM Plex Mono',monospace;letter-spacing:.06em}
+.bot .mid s{text-decoration:none;color:var(--mid);margin:0 .9em}
+.bot .r{justify-self:end;display:flex;gap:12px;align-items:center;font:400 11.5px 'IBM Plex Mono',monospace;letter-spacing:.06em}
+.bot .r:after{content:"";width:22px;height:1px;background:var(--ink)}
+#rule{position:absolute;left:3.5vw;right:3.5vw;top:50%;height:1px;background:var(--line);transform-origin:left;transform:scaleX(0)}
+#name{position:absolute;left:0;top:0;padding:6px 11px;background:var(--ink);color:var(--bg);border-radius:99px;font-size:11.5px;font-weight:600;letter-spacing:.04em;pointer-events:none;opacity:0;transition:opacity .16s;white-space:nowrap}
+@media (max-width:760px){
+  .top{left:18px;right:18px;top:18px}.bot{left:18px;right:18px;bottom:18px;grid-template-columns:1fr auto}.bot .mid{display:none}
+  #hint,#pager{display:none}.bot p{max-width:17em;font-size:11px}
+}
+```
+
+## 10. Markup (use verbatim, as the contents of body before the script)
+
+```html
+<div id="track">
+  <main class="stage" id="stage">
+    <h1 aria-label="Craft in motion">
+      <div class="hl" id="l1" aria-hidden="true"><span>CRAFT IN</span></div>
+      <div class="hl" id="l2" aria-hidden="true"><span>MOTION</span></div>
+    </h1>
+    <div id="cap">Exploring ideas through daily design practice.</div>
+    <div id="glow"></div>
+    <div id="cross"><i>+</i></div>
+    <div id="rule"></div>
+    <canvas id="gl"></canvas>
+    <div id="hint">START A PROJECT &nbsp;→</div>
+    <header class="top">
+      <div class="logo"><svg viewBox="0 0 22 18"><path d="M11 0l11 18h-6.200L11 9.600 6.200 18H0z"/></svg>VANTE</div>
+      <div id="pager"><span>←</span><span>→</span></div>
+      <nav class="acts"><a href="#"><i></i>LET'S TALK</a><a href="#">MENU<b></b></a></nav>
+    </header>
+    <footer class="bot">
+      <p>Concepts, explorations and interface experiments shared openly as part of our creative process.</p>
+      <div class="mid">VISUALS<s>/</s>FILM<s>/</s>MUSIC<s>/</s>EXPERIMENTS</div>
+      <div class="r">VIEW SHOWREEL</div>
+    </footer>
+    <div id="name"></div>
+  </main>
+</div>
+```
+
+## 11. Script (use verbatim, as `<script type="module">`)
+
+```js
+import * as THREE from 'three';
+
+const R2 = 'https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/';
+const WORK = [
+  ['Roadster 3D', 'designs/roadster-3d-car-landing.mp4'],
+  ['Living Portrait', 'aaaf/living-portrait-hero.mp4'],
+  ['Particle Self', 'aaaf/oraciteslArea.mp4'],
+  ['Robot Jellyfish', 'aaaf/medusa-jellyfish-hero.mp4'],
+  ['Ink Reveal', 'designs/ink-reveal-hover.mp4'],
+  ['Space Voyage', 'designs/space-voyage-video.mp4'],
+  ['Helion Dispatch', 'designs/helion-dispatch-landing.mp4'],
+  ['Honey Bee', 'designs/honey-bee-melli-landing.mp4'],
+];
+const $ = id => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const ease = t => t * t * (3 - 2 * t);
+const out = t => 1 - (1 - t) ** 3;
+const span = (p, a, b) => clamp((p - a) / (b - a));
+
+/* ---------- renderer ---------- */
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setClearColor(0, 0);
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+const scene = new THREE.Scene();
+const FOV = 35, camera = new THREE.PerspectiveCamera(FOV, 1, .1, 100);
+
+/* ---------- ribbon path ---------- */
+let path, PATH_L = 1;
+const SAMPLES = 1200, pathP = [], pathT = [];
+const PH0 = -1.5, PH1 = Math.PI * 2 + 1.35;
+function buildPath() {
+  const pts = [];
+  for (let i = 0; i <= 160; i++) {
+    const t = i / 160, ph = mix(PH0, PH1, t), cs = Math.cos(ph), u = 2 * t - 1;
+    // a shallow arc close to the camera, then long runs far behind it
+    const depth = cs > 0 ? 7.6 + 16.4 * cs ** .9 : 7.6 + 2.2 * cs;
+    const edge = .84 + .5 * span(.14 - t, 0, .14) + .8 * span(t, .84, 1);
+    pts.push(new THREE.Vector3(edge * Math.sin(ph) * depth * .561, .5 * Math.sign(u) * Math.abs(u) ** 1.4 * depth * .63, -depth));
+  }
+  path = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  path.arcLengthDivisions = 1500;
+  PATH_L = path.getLength(); pathP.length = pathT.length = 0;
+  for (let i = 0; i <= SAMPLES; i++) { const u = i / SAMPLES; pathP.push(path.getPointAt(u)); pathT.push(path.getTangentAt(u)); }
+}
+const at = (s, op, ot) => {
+  const f = clamp(s / PATH_L) * SAMPLES, i = Math.min(SAMPLES - 1, Math.floor(f)), k = f - i;
+  op.lerpVectors(pathP[i], pathP[i + 1], k); ot.lerpVectors(pathT[i], pathT[i + 1], k).normalize();
+};
+
+/* ---------- cards ---------- */
+const CARD_W = 2.1, CARD_H = 1.32, GAP = .03, STEP = CARD_W + GAP, NX = 28, NY = 3;
+const vs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const fs = `uniform sampler2D map;uniform vec2 cover;uniform float aspect,ready,radius;varying vec2 vUv;
+void main(){
+  vec2 q=(abs(vUv-.5)-.5)*vec2(aspect,1.)+radius;
+  float d=length(max(q,0.))+min(max(q.x,q.y),0.)-radius;
+  float px=fwidth(d),a=1.-smoothstep(-px,px,d);
+  if(a<.01)discard;
+  vec2 uv=vUv;if(!gl_FrontFacing)uv.x=1.-uv.x;
+  vec3 c=mix(vec3(.075),texture2D(map,(uv-.5)*cover+.5).rgb,ready);
+  float edge=smoothstep(-.012-px,-.012,d);
+  gl_FragColor=vec4(mix(c,vec3(1.),edge*.1),a);
+}`;
+const cards = WORK.map(([title, src], i) => {
+  const v = document.createElement('video');
+  Object.assign(v, {crossOrigin:'anonymous', muted:true, loop:true, playsInline:true, preload:'auto', src:R2 + src});
+  v.setAttribute('playsinline', '');
+  const tex = new THREE.VideoTexture(v);
+  tex.colorSpace = THREE.NoColorSpace; tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  const geo = new THREE.PlaneGeometry(1, 1, NX, NY);
+  const mat = new THREE.ShaderMaterial({vertexShader:vs, fragmentShader:fs, transparent:true, side:THREE.DoubleSide,
+    uniforms:{map:{value:tex}, cover:{value:new THREE.Vector2(1, 1)}, aspect:{value:CARD_W / CARD_H}, ready:{value:0}, radius:{value:.018}}});
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; scene.add(mesh);
+  const c = {i, title, v, tex, geo, mat, mesh, rect:null};
+  v.addEventListener('loadeddata', () => {
+    const va = v.videoWidth / v.videoHeight, ca = CARD_W / CARD_H;
+    mat.uniforms.cover.value.set(va > ca ? ca / va : 1, va > ca ? 1 : va / ca);
+    mat.uniforms.ready.value = 1;
+  });
+  return c;
+});
+
+/* ---------- layout ---------- */
+const GZ = 8;
+let W = 1, H = 1, asp = 1, cols = 3, rows = 2, tanH = .3153;
+function resize() {
+  W = innerWidth; H = innerHeight; asp = W / H;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H, false);
+  camera.aspect = asp; camera.fov = asp < 16 / 9 ? Math.atan(.561 / asp) * 360 / Math.PI : FOV; camera.updateProjectionMatrix();
+  tanH = Math.tan(camera.fov * Math.PI / 360);
+  cols = asp < .9 ? 2 : 3; rows = asp < .9 ? 3 : 2;
+  }
+addEventListener('resize', resize); resize(); buildPath();
+function grid(i) {
+  const vh = 2 * GZ * tanH, vw = vh * asp, gw = vw * (cols === 3 ? .74 : .88), gap = gw * .017;
+  const cw = (gw - gap * (cols - 1)) / cols, ch = cw / (CARD_W / CARD_H), gh = ch * rows + gap * 1.6 * (rows - 1);
+  const c = i % cols, r = Math.floor(i / cols);
+  return {x:-gw / 2 + cw / 2 + c * (cw + gap), y:gh / 2 - ch / 2 - r * (ch + gap * 1.6), w:cw, h:ch, vw, vh, c, r};
+}
+
+/* ---------- scroll ---------- */
+let target = 0, p = 0, frozen = false;
+const readScroll = () => { const t = $('track'); target = clamp(scrollY / (t.offsetHeight - innerHeight)); };
+addEventListener('scroll', readScroll, {passive:true}); readScroll();
+
+/* ---------- pose ---------- */
+const op = new THREE.Vector3(), ot = new THREE.Vector3(), up = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), vp = new THREE.Vector3();
+function poseRibbon(c, head) {
+  const pos = c.geo.attributes.position, centre = head - c.i * STEP;
+  for (let iy = 0; iy <= NY; iy++) for (let ix = 0; ix <= NX; ix++) {
+    const k = iy * (NX + 1) + ix, lu = ix / NX - .5, lv = .5 - iy / NY;
+    at(centre + lu * CARD_W, op, ot);
+    // keep the sheet upright, leaning a little into the turn
+        up.copy(Y).addScaledVector(ot, -Y.dot(ot)).normalize();
+    vp.copy(op).addScaledVector(up, lv * CARD_H);
+    pos.setXYZ(k, vp.x, vp.y, vp.z);
+  }
+  pos.needsUpdate = true;
+}
+function poseGrid(c, q) {
+  const g = grid(c.i), pos = c.geo.attributes.position;
+  const dx = (g.c - (cols - 1) / 2) * 1.2 + (cols === 3 && g.c === 1 ? 0 : 0), dy = g.r < rows / 2 ? 1 : -1;
+  const ox = dx * g.vw * .62 * (1 - q), oy = dy * g.vh * (g.c === 1 ? .95 : .34) * (1 - q), tilt = (1 - q) * .22 * (g.c - 1 || .5) * dy;
+  const cs = Math.cos(tilt), sn = Math.sin(tilt);
+  for (let iy = 0; iy <= NY; iy++) for (let ix = 0; ix <= NX; ix++) {
+    const k = iy * (NX + 1) + ix, x = (ix / NX - .5) * g.w, y = (.5 - iy / NY) * g.h;
+    pos.setXYZ(k, g.x + ox + x * cs - y * sn, g.y + oy + x * sn + y * cs, -GZ - (1 - q) * .6 * Math.sin(ix / NX * Math.PI));
+  }
+  pos.needsUpdate = true;
+  c.rect = g;
+}
+
+const RIB_A = .14, RIB_B = .63;
+function setVideos(fn) { cards.forEach(c => fn(c)); }
+function render() {
+  const pp = p;
+  // headline runs right across the page in opposite directions
+  const rise = 1 - out(span(pp, 0, .12));
+  const run = mix(-50, 76, span(pp, 0, .58));
+  $('l1').style.transform = `translate3d(${run}vw,${rise * 34}vh,0)`;
+  $('l2').style.transform = `translate3d(${-run}vw,${rise * 34}vh,0)`;
+  const capA = 1 - span(pp, .52, .57);
+  $('cap').style.opacity = capA; $('cap').style.transform = `translate(-50%,calc(-50% + ${rise * 34}vh))`;
+  const intro = 1 - span(pp, 0, .05);
+  for (const id of ['hint', 'pager', 'cross', 'glow']) $(id).style.opacity = intro;
+  $('rule').style.transform = `scaleX(${ease(span(pp, .72, .86))})`;
+  $('rule').style.top = '50%';
+  // ribbon, then the grid
+  const pr = span(pp, RIB_A, RIB_B), head = mix(0, PATH_L + cards.length * STEP, pr);
+  for (const c of cards) {
+    const s = head - c.i * STEP, end = PATH_L - CARD_W;
+    if (s < end) {
+      c.mesh.visible = s > CARD_W; c.rect = null;
+      if (c.mesh.visible) poseRibbon(c, head);
+    } else if (c.i < cols * rows) {
+      // each card flies to its slot the moment it leaves the rail
+      const st = mix(RIB_A, RIB_B, (end + c.i * STEP) / (PATH_L + cards.length * STEP)), q = out(span(pp, st, st + .13));
+      c.mesh.visible = q > .001;
+      if (c.mesh.visible) poseGrid(c, q);
+    } else { c.mesh.visible = false; c.rect = null; }
+  }
+  renderer.render(scene, camera);
+}
+
+/* ---------- hover ---------- */
+const nameEl = $('name');
+$('stage').addEventListener('pointermove', e => {
+  let hit = null;
+  if (p > .86) {
+    const nx = (e.clientX / W - .5), ny = (.5 - e.clientY / H);
+    for (const c of cards) { const g = c.rect; if (!g) continue; const x = nx * g.vw, y = ny * g.vh; if (Math.abs(x - g.x) < g.w / 2 && Math.abs(y - g.y) < g.h / 2) hit = c; }
+  }
+  nameEl.style.opacity = hit ? 1 : 0;
+  if (hit) { nameEl.textContent = hit.title; nameEl.style.transform = `translate(${e.clientX + 14}px,${e.clientY + 16}px)`; }
+});
+
+/* ---------- loop ---------- */
+function loop() {
+  if (!frozen) {
+    p += (target - p) * .09;
+    if (Math.abs(target - p) < .00005) p = target;
+    for (const c of cards) {
+      if (c.mesh.visible && c.v.paused) c.v.play().catch(() => {});
+      else if (!c.mesh.visible && !c.v.paused) c.v.pause();
+    }
+    render();
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+```
+
+## 12. Feel
+
+Black, quiet and exact. The headline glides like two trains passing. The ribbon arrives small and far away, then swings past you with real weight, wraps around the edge and is gone. Then six live pieces of work settle into a calm grid.
+
+
+==================================================================================================================================================================================================================================================================================
+
+# Tidewell — "Tides in Motion" scroll story: full recreation prompt
+
+Build a single-file, four-part scroll-story landing page for a fictional coastal motion studio called **Tidewell**. It is one `index.html` with inline CSS and vanilla JavaScript (no libraries, no build step). The page is a long scroll: a light hero whose headline assembles itself out of tiny pixel icons, a pinned stage where a fan of painterly coastal art cards scatters, piles up and re-fans into a rotating wheel under a "From shore to product" headline, a dawn-sky panel that grows from the centre with a floating cream instant camera that finally zooms into its own lens, and a black manifesto section that scrolls one huge line of text sideways while pastel stickers and 3D trinkets pop in. Everything below must be reproduced exactly: every string, colour, size, asset URL, timing, easing and scroll range.
+
+---
+
+## 1. Assets (use these exact URLs; do not re-host)
+
+Every image is loaded through the Higgsfield image proxy: `https://images.higgs.ai/?default=1&output=webp&url=<URL-encoded source>&w=<width>&q=85`. In the table, "source" is the URL to encode into that template. All sources share the prefix `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/`.
+
+| Name | Source file (append to prefix) | Proxy width | What it is |
+|---|---|---|---|
+| Grid A | `hf_20261118_061436_77e1a13d-60a0-4746-bf7b-53b2365609f5.png` | 900 | 2×2 sheet, 1744×2336, four 3:4 card paintings: top-left lighthouse on dark rocks at a peach sunset; top-right peach scallop shell on lavender clouds; bottom-left blue harbour with white sailboats and a pastel town; bottom-right top-down beach, white surf on peach sand |
+| Grid B | `hf_20261118_061435_8a1828bc-a149-44ea-80fd-c4c33eef7407.png` | 900 | 2×2 sheet: TL white lighthouse on rocks in a pink dawn sea; TR dark teal wave crashing with white foam; BL teal barrel wave with a tiny surfer silhouette; BR lavender-pink dawn sky over a flat sea |
+| Grid C | `hf_20261118_061433_df51e37b-d8b8-40b1-9830-01ea6c20c83d.png` | 900 (300 for the chip) | 2×2 sheet: TL peach scallop shell on pale sand; TR white sailboat on a lavender sea at dawn; BL deep slate-blue open sea; BR pale blue shallows with foam lines on sand |
+| Sky plate | `hf_20261118_061434_a222c9d2-715b-44b7-873f-0548d1624211.png` | 2400 | 2688×1152 dawn sky, blue-grey to peach clouds, no objects |
+| Sky video | `hf_20261118_065029_a6ae2ebb-cd79-41fd-ae60-6b66fdda04ee.mp4` (use the CloudFront URL directly, not the proxy) | — | Kling 3.0 clip, 1280×720, 24 fps, 5.04 s, silent: the same sky as a fast cloud time-lapse that loops back to its first frame |
+| Camera | `hf_20261118_061547_10365665-40d3-4390-944f-7bcb10dc6d4a.png` | 1400 | 2048×2048 transparent PNG, a cream retro instant camera seen 3/4 from the front (no branding) |
+| Sticker sheet | `hf_20261118_061547_979f8673-f904-4102-90a0-6458bce33bc8.png` | 1200 (plane), 700 (stickers) | 2048×2048 transparent PNG with four 3D objects: TL pink-white spiral conch shell, TR pearly peach sphere, BL glossy peach-pink capsule, BR folded white paper plane |
+
+**Sprite cropping (no local slicing).** Show part of a sheet by setting, for a crop box `[x0,y0,x1,y1]` in 0–1 image fractions with `dx=x1-x0`, `dy=y1-y0`: `background-size: (100/dx)% (100/dy)%` and `background-position: (x0/(1-dx))*100% (y0/(1-dy))*100%` (use 0% if dx or dy is 1). Crop boxes: paper plane `[.594,.613,.891,.816]`, conch shell `[.109,.121,.430,.422]`, pearl `[.625,.152,.863,.395]`, capsule `[.094,.656,.418,.793]`, camera `[.148,.141,.879,.809]` (camera element aspect ratio 1.094). A card shows one quadrant of a grid: `background-size:200% 200%`, position `0%/100%` horizontally for left/right cell and `0%/100%` vertically for top/bottom cell.
+
+**Font:** Inter (variable, weights 100–900), latin subset, self-hosted woff2 from `https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2`, `font-display:swap`. Fallback stack: `system-ui, -apple-system, "Segoe UI", sans-serif`. Body weight 500.
+
+---
+
+## 2. Colour tokens
+
+| Token | Hex | Use |
+|---|---|---|
+| bg | `#F1ECEA` | page canvas (warm shell-pink off-white) |
+| ink | `#1F2430` | headlines, nav current link, dark buttons, pixel-icon outlines |
+| muted | `#938B90` | grey accent words, nav links |
+| dark | `#12141B` | manifesto background, blackout |
+| sky1 / sky2 | `#C0C9D9` / `#EFCEBE` | dawn sky palette |
+| peach | `#DDAD95` | stickers, sun icon |
+| lavender | `#B0AEC6` | stickers |
+| harbour blue | `#7DA3BB` | pixel-icon fill |
+| sand | `#EBC9AE` | sticker |
+| rose | `#BF9FA5` | — |
+| slate | `#4C6165` | — |
+| ice | `#BAD9E6` | stickers |
+| sub-line grey | `#5B5A62` | process sub-line |
+| sky grey words | `#8D8893` | grey words on the sky |
+| manifesto grey words | `#6E7180` | grey words on black |
+| CTA hover | `#2E3546` | dark button hover |
+
+---
+
+## 3. Scaling system
+
+All sizes are computed in JS on load and on resize, and written as CSS custom properties on `:root`.
+
+- `W = innerWidth`, `H = innerHeight`. **Mobile layout** when `W < 820 && W < H*1.1` (portrait phones and portrait tablets); landscape phones use the desktop layout.
+- `--u = min(W/1440, H/800)` px (design unit, used for the plane size).
+- `--n` = nav/edge unit: mobile `min(1, W/560)`, desktop `clamp(W/1440, 0.62, 1.25)`.
+- `--hfs` hero headline size: mobile `min(W*.12, H*.09)`, desktop `min(W*.074, H*.135)` (≈106 px at 1440×900).
+- `--ic` pixel icon size = `hfs*.62`.
+- `--pfs` process headline: mobile `min(W*.085, 40)`, desktop `min(W*.0335, H*.062)`.
+- `--sfs` sky words: mobile `min(W*.09, 44)`, desktop `min(W*.042, H*.078)`.
+- `--mfs` manifesto line: mobile `min(W*.11, H*.075)`, desktop `min(W*.05, H*.1)`.
+- `--camw` camera width: mobile `min(W*.62, H*.34)`, desktop `min(W*.19, H*.36)`.
+- Card width `cw` (px, set as `--cw` unitless on the cards container): mobile `min(W*.30, H*.2)`, desktop `min(W/1440, H/780)*218`. Card height = `cw*1.32`, radius `cw*.075`, centred on its transform point (margin −0.66cw / −0.5cw). Card shadow `0 cw*.03 cw*.09 rgba(31,36,48,.16)` plus `inset 0 0 0 1px rgba(255,255,255,.35)`.
+
+---
+
+## 4. Page structure (DOM in order)
+
+1. **Fixed nav** (z 50, height `86n`, side padding `40n`, flex space-between, pointer-events only on children):
+   - Logo (46n square SVG, viewBox 48, currentColor = ink): a filled circle at (24,12.5) r 8.5 (a "head"), a filled wave band path `M6 27c6-5 13-5 18 0s12 5 18 0v6c-6 5-13 5-18 0S12 28 6 33z`, and a stroked wave `M10 39c5-3.6 10-3.6 14 0s9 3.6 14 0` (stroke 4.2, round caps). Link to top, aria-label "Tidewell home".
+   - Centre links, 15n, weight 400, tracking −0.005em, gap 28n, colour muted, current/hover ink: **Home**, **Our Team**, **Cases**, **Features**, **Pricing**, **Contact**. Hidden below 820 px. Home→top, Our Team/Cases→process, Features/Pricing→product, Contact→manifesto (anchor clicks jump to 20% / 74% of the story scroll, or to the manifesto top).
+   - Dark pill button **View Collections** + 16n arrow icon (path `M3 8h10M9 4l4 4-4 4`, stroke 1.6): height 42n, padding 0 16n 0 20n, radius 12n, bg ink, text bg colour, 15n weight 500.
+   - When scrolled past 98.5% of the story or into the manifesto, the body gets `dark-nav`: logo white, links `#8C8F9A`, current link white, button white with ink text.
+2. **`<section id="story">`**, height **1600vh**, position relative. Contains:
+   - **Hero** (`<header>`, absolute top 0, full width, 100vh, z 9, pointer-events none). It is its own section: it scrolls away 1:1 with the page while the stage below stays pinned. Inside:
+     - Headline holder at top 41%, height 0, font `--hfs`, weight 560, tracking −0.035em, line-height 1, ink. Role heading level 1, aria-label "Tides in Motion". It contains the word row (centred, each character its own inline-block span, start hidden) and an icon layer (7 absolutely positioned pixel icons).
+     - Paper plane element (62u square, sprite of the plane crop), hidden until it flies.
+   - **Pinned stage** (`position:sticky; top:0; height:100vh/100svh; overflow:hidden; bg`), containing in z order:
+     - Process block (z 4), top 20% (17% on mobile), centred, 16 px side padding: two-line headline at `--pfs`, weight 500, line-height 1.12, tracking −0.03em: line 1 "**From** shore [chip] **to** product", line 2 "built **through** real process" (bold words above = muted grey; the rest ink). Each word is an inline-block. The chip is 1.05em × 0.92em, radius .16em, vertical-align −.12em, margin 0 .14em, shadow `0 .06em .18em rgba(31,36,48,.18)`, showing Grid C's top-right cell (sailboat at dawn). Sub-line "Turning concepts into working digital products." at `pfs*.27`, weight 400, `#5B5A62`, margin-top `pfs*.42`. Dark pill **View All Collections** + arrow: height `pfs*.64`, font `pfs*.25`, padding 0 `.28pfs` 0 `.32pfs`, radius `.2pfs`, margin-top `.38pfs`.
+     - Cards layer (z 2): 12 card divs.
+     - Sky panel (z 6), full stage, initially hidden: the sky plate (inset −4%, cover), the sky video over it (left/top −4%, 108% size, object-fit cover, fades in to opacity .78 over 1.2 s once playing, playbackRate **0.6**, muted, looped, playsinline), the camera (centred at 50%/51%, width `--camw`, drop shadow `0 camw*.12 camw*.08 rgba(60,52,70,.22)`), top-left words "**Not just** visuals" at left 40n/top 104n, and bottom-right words "**Real** products **that** run" at right 40n/bottom 46n (mobile: 16 px insets, top 84 px / bottom 28 px). Sky words: `--sfs`, ink, grey words `#8D8893`, tracking −0.03em, each word an inline-block.
+     - Blackout layer (z 8), colour dark, opacity 0.
+3. **`<section id="manifesto">`**, height **950vh**, bg dark, with a sticky 100vh stage holding the horizontal track (absolute, left 0, top 50%, flex row, items centred, gap `mfs*.32`, nowrap, font `--mfs`, tracking −0.03em, white).
+
+---
+
+## 5. The 12 cards
+
+Card art (index → grid cell): 0 B-BR (lavender dawn sea), 1 A-TR (shell on lavender), 2 A-BL (harbour), 3 A-BR (beach surf), 4 B-TL (pink lighthouse), 5 B-TR (crashing wave), 6 C-TR (sailboat), 7 C-TL (shell on sand), 8 B-BL (surfer barrel), 9 A-TL (sunset lighthouse), 10 C-BL (slate sea), 11 C-BR (shallows). Cards 0–5 are the hero fan; 6–11 join later.
+
+Each card pose is `[x, y, rotation°, scale, opacity]` (x/y = card centre in stage px). Poses:
+
+- **Card spacing (fan and wheel):** neighbouring cards always keep a visible gap. The angular step between cards is `step(R) = 2·asin(1.05·cw / (2R))`, so the chord between two card centres is 1.05 × the card width (a small, even gap of about 5% of a card).
+- **Fan (hero, cards 0–5).** Desktop: `R = 1250*W/1440`, angle `θ = (i − 2.5) × step(R)`, centre `cx = W*.55`, `cy = H*.86 + R`; x = `cx + R*sinθ − W*.02`, y = `cy − R*cosθ`, rotation θ. Mobile: `R = W*1.35`, θ = `(i − 2.5) × step(R)`, `cx = W*.5`, `cy = H*.86 + R`, y gets `+cw*.2`. Cards 6–11 wait hidden at `(W*.5, H*1.4)`.
+- **Scatter** (fractions of W, H, rotation): desktop 0 `(.08,.46,−20)`, 1 `(.20,.86,−12)`, 2 `(.80,.84,14)`, 3 `(.38,1.04,−8)`, 4 `(.92,.42,16)`, 5 `(.62,1.04,9)`; cards 6–11 stay invisible. Mobile cards 0–5: `(.06,.60,−20)`, `(.45,.66,12)`, `(.94,.60,16)`, `(.22,.93,−14)`, `(.72,.96,9)`, `(.5,1.3,0)`. On screens shorter than 500 px, scatter y values below .1 are lifted by .08. No card may cover the nav or the process text.
+- **Pile:** x = `W*.5 + ((i%3)−1)*cw*.08`, y = `H*.62 + (((i*7)%5)−2)*cw*.04`, rotation `±(4 + i*1.3)°` (sign alternates by index), opacity 1.
+- **Wheel/arc:** 12 slots; `slot = ((i + rot) mod 12) − 5.5`; angle = slot × step(R) (the same gap rule as the fan); `R = 900*W/1440` desktop or `W*1.2` mobile; centre `(W*.5, H*.82 + R)` desktop or `(W*.5, H*.76 + R)` mobile; x = `cx + R*sin`, y = `cy − R*cos`, rotation = angle; visible only when |angle| < 62°. `rot` = −3 × (wheel progress) so the cards travel right-to-left along the arc.
+
+**Per-card inertia:** after computing the target pose for the current scroll, each card's displayed pose moves toward it by `k = 1 − (1 − w)^(dt/16.67)` per frame with `w = .055 + (i%4)*.008` (so cards arrive one after another, softly). At scroll progress ≈ 0 the pose is applied directly (no lag during the load animation).
+
+---
+
+## 6. Load sequence (time-based, t in seconds from page load)
+
+| t | What happens |
+|---|---|
+| 0.15–0.35 | Logo fades in (ease-out cubic) |
+| 0.20 + i×0.03 → 0.42 + i×0.03 | Each nav link fades in and rises 6 px, left to right |
+| 0.23–0.42 | "View Collections" button wipes open from its right edge (clip-path inset from the left, round 12n), ease-out cubic |
+| 0.33–1.27 | Paper plane flies a Catmull-Rom path through (t, x% of W, y% of H): (.33, −3, 73), (.45, 4, 71), (.60, 13, 65), (.70, 22, 55), (.80, 31, 44), (.87, 32.5, 47.5), (.93, 26, 48), (1.00, 21.5, 45), (1.07, 22.5, 51.5), (1.15, 27, 52) — a climb, a small loop back — and lands at 1.27 s on the first icon slot of the headline row. Its rotation follows the direction of travel + 18°. 1.27–1.33: shrinks to 0.6 and fades out as the first pixel icon (a plane) takes its place |
+| 0.53, 0.60, 0.63, 0.70, 0.80, 0.86 | Hero cards rise from below the screen (start y = H + cw*1.2, start rotation +8°) in the order card 5, 2, 0, 1, 3, 4; each takes 0.7 s with a soft back-out (overshoot 1.15) |
+| 1.27 + (0.03 + j×0.07) | Pixel icons 2–7 pop in to the right of the plane icon (scale back-out over 0.32 s, fade 0.12 s). The row of 7 icons is centred on the headline line |
+| 1.9 → ≈5.2 | **Icon-to-letter morph.** Every 0.22 s one more character of "Tides in Motion" appears (15 characters incl. spaces). The leftmost icon to be consumed squashes into a dark stroke (scaleY 1→.16, scaleX 1→1.25, rotate 0→−28° over the first 45% of the step, then rotates a further −62° and fades; brightness 1→0 so it reads as an ink stroke). The new letter wipes in left-to-right with clip-path over 32–90% of its step. The number of icons left is `ceil(7 × lettersLeft / 13)`. Letters and remaining icons stay as one centred group, sliding with a cubic-bezier(.25,.75,.2,1) glide every step, so the finished word ends perfectly centred. When the word completes, all icons are gone |
+
+**Pixel icons** (9×9 SVGs, `shape-rendering:crispEdges`, each cell a 1.02 rect). Palette: k ink `#1F2430`, b harbour `#7DA3BB`, w white, p peach `#DDAD95`. Order: paper plane, scallop shell, sailboat, lighthouse, fish, wave, sun. Rows (top to bottom, `.` = empty):
+- plane: `........k` `......kkb` `....kkwkb` `..kkwwkb.` `kkwwwkbb.` `..kkkbb..` `....kb...` `....k....` `.........`
+- shell: `...kkk...` `..kbwbk..` `.kbwbwbk.` `kbwbwbwbk` `kwbwbwbwk` `.kbwbwbk.` `..kbbbk..` `...kkk...` `.........`
+- boat: `....k....` `....kb...` `....kbb..` `...wkbbb.` `..wwkbbb.` `....k....` `kkkkkkkkk` `.kpppppk.` `..kkkkk..`
+- lighthouse: `...kkk...` `..kbbbk..` `...kwk...` `...kbk...` `...kwk...` `...kbk...` `..kwwwk..` `..kbbbk..` `.kkkkkkk.`
+- fish: `.........` `...kkk..k` `..kbbbkkk` `.kbwbbbbk` `kbbbbbkkk` `.kbbbbk.k` `..kkkk...` `.........` `.........`
+- wave: `.........` `...kkk...` `..kbbbk..` `.kbwwbbk.` `kbw..kbbk` `kb....kbk` `bbbbbbbbb` `kkkkkkkkk` `.........`
+- sun: `....p....` `.p..k..p.` `...kpk...` `..kpppk..` `pkpppppkp` `..kpppk..` `...kpk...` `.p..k..p.` `....p....`
+
+Icon gap = 0.2 × icon size; gap between the last letter and the first icon = 1.6 × that.
+
+---
+
+## 7. Scroll choreography
+
+**Smooth scrolling (desktop, fine pointer only):** wheel events are intercepted; the target scroll moves by `deltaY × 0.75` (×32 for line-mode deltas) and the page jumps there natively, while a smoothed value `sy` chases it with `sy += (ty − sy) × (1 − (1 − .06)^(dt/16.67))` (frame-rate independent, ≈0.8 s glide). If no wheel event for 250 ms, the target re-syncs to the real scroll position (keyboard, scrollbar, anchors). Touch devices use native scrolling.
+
+Story progress `p = clamp((sy − story.top) / (story.height − H), 0, 1)`. Phases (eInOut = cubic in-out, eGlide = cubic-bezier(.25,.75,.2,1)):
+
+| p range | Motion |
+|---|---|
+| 0 → ~0.06 | The hero section scrolls away 1:1. The headline fades from opacity 1 to 0 as its top moves from `navHeight + 1.9×fontSize` down to `navHeight + 0.55×fontSize`, so it disappears before it reaches the nav |
+| .004 → .085 | Cards blend from fan to scatter (eInOut) |
+| .05 → .075 | The process block fades in (opacity follows p). Below .05 it is hidden and its word reveal resets, so scrolling back up never overlaps the hero headline |
+| > .078 | Process words reveal once (time-based): word i fades in, rises from .35em and un-blurs from 6 px over 0.55 s, starting at i×0.11 s (ease-out cubic). Sub-line 0.7–1.2 s, button 0.85–1.35 s (fade + 8 px rise) |
+| .21 → .31 | All cards gather into the centre pile (eInOut); cards 8–11 fade in during this |
+| .31 → .41 | Pile fans out into the wheel along the bottom (eGlide) |
+| .41 → .57 | The wheel turns 3 slots, cards travelling right-to-left (eInOut) |
+| .57 → .62 | Hold: the wheel rests |
+| .62 → .74 | **Gated:** the sky panel may only start once the wheel has finished turning AND every card has settled (each card within 3 px / 1° of its target pose). Until then its progress target is 0; once allowed, its displayed progress chases the scroll value with the same frame-rate-independent glide (weight .09 per frame). So on a fast scroll the camera and sky wait for the card marquee to finish, then catch up smoothly. The sky panel grows from a small rounded window (desktop 17% × 20% of the stage, centred 12% above the middle; mobile 42% × 16%, 6% above) to full bleed using clip-path inset with corner radius 14 px → 0 (eInOut). The plate and video scale 1.18 → 1. The camera scales .5 → 1 with the panel. The video plays only while the panel is visible |
+| when the panel is full | Sky words reveal (time-based): "Not", "just", "visuals" at 0, .12, .24 s; "Real", "products", "that", "run" at .45, .57, .69, .81 s; each 0.6 s fade + .3em rise + 6 px blur-out |
+| .74 → .88 | Camera yaws from −10° to +10° (perspective 900 px) and bobs ±6n px on a 1.6 rad/s sine |
+| .88 → .97 | Camera zooms into its lens: `q = ((p − .88)/.09)^1.6`, multiplied by the sky panel's own progress gate (0 until the panel is ≥ 90% grown, 1 when full), scale `1 + q²×28`, transform-origin 54% 31% (the lens). Blackout fades in over q .45 → .85. The nav switches to its dark style at p > .985 |
+
+**Manifesto** (progress `mp` over its 950vh): the track translates from x = `W*.06` (mobile `W*.08`) to `−(trackWidth − W*.9)`, vertically centred. An item reveals once when its left edge passes `W*.86` (mobile `.92`), and only after the section is within 20% of the viewport:
+- Words: each character starts at opacity 0, translateY .55em, rotate 14° (origin bottom-left) and drops into place over 0.5 s with a 35 ms stagger (ease-out cubic).
+- Stickers and objects: 120 ms delay, then scale 0 → 1 with a back-out (1.15) over 0.5 s, rotating from −14° to their resting angle.
+
+Track contents, in order:
+1. Intro block (font .72em, two rows, gap .26em): row 1 "**Designing** motion", row 2 "that moves **people.**" (bold = grey `#6E7180`). Three small labels (font .24em of the line, padding .3em .6em, radius .16em, ink text, shadow `0 .12em .3em rgba(0,0,0,.35)`): "motion studio" `#EFCEBE` at top −.95em/left 0, rotated −6°; "since the tide turned" `#EBC9AE` at top −1.1em/left 3.4em, −4°; "coast to coast" `#BAD9E6` at bottom −1em/left .6em, +4°.
+2. Conch shell object, 1.25em wide, −12°.
+3. "**Crafting**".
+4. A vertical stack: label "tidal" `#DDAD95` (−8°, with a small ink dot at its top-right corner) over the small label "and immersive" `#B0AEC6` (+6°).
+5. "**animation**" "experiences."
+6. Sparkle (0.34em four-point star, path `M10 0c.8 5.6 3.6 8.6 10 10-6.4 1.4-9.2 4.4-10 10-.8-5.6-3.6-8.6-10-10 6.4-1.4 9.2-4.4 10-10z`, colour `#F4E3D3`), pearl .8em.
+7. "The" "ocean" "**–**" "**is**" "**a**".
+8. Label "tidal" `#EFCEBE` (−8°), conch 1.05em (+10°), pearl .5em, sparkle, label "coastal" `#B0AEC6` (+3°).
+9. "**and**" "**a**", label "drift" `#BAD9E6` (−10°), capsule 1.05em (−8°).
+10. "atelier" "that" "brings" "brands," "stories," "**and**" "experiences" "**to**" "**life**" "**through**" "art," "design," "**and**" "technology." then a 30vw spacer.
+
+Big labels: font .42em of the line, padding .28em .62em .3em, radius .16em. (Bold words in this list are grey `#6E7180`; the rest white.)
+
+---
+
+## 8. Mobile and reduced motion
+
+- Below the mobile breakpoint the nav links hide (logo + button remain), and the alternative fan, scatter, wheel, sky-window and font sizes above apply. Check at 375×812, 320×568, 812×375, 568×320 and 768×1024: no horizontal scroll, nothing cut off, every control visible.
+- `prefers-reduced-motion: reduce`: the intro jumps to its end state (full headline, cards in the fan), the sky video is not loaded, card inertia and wheel smoothing are off, and the story/manifesto sections drop their tall heights (sticky stages become normal blocks).
+
+---
+
+## 9. Acceptance checklist
+
+- The hero headline builds from 7 coastal pixel icons into "Tides in Motion" and is fully formed at about 5.2 s; the paper plane's flight ends exactly on the first icon.
+- The hero scrolls away as its own section; its headline is gone before it reaches the nav, and scrolling back up never shows it on top of the process text.
+- Cards: fan → scatter (clear of nav and text) → pile → wheel → wheel turns right-to-left, all gliding softly with staggered inertia.
+- The sky grows from a rounded centre window; the Kling clouds drift at 0.6× under a soft veil; the camera yaws, then zooms into its lens to black.
+- The manifesto letters drop in and the stickers pop with a spring as the line scrolls sideways.
+- All assets load from the URLs above, and only Inter is used.
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# Kolibrie Studio: recreation prompt
+
+Build a three-section landing page for **Kolibrie**, a fictional studio that makes short-form social films, reels and motion. It is a single self-contained HTML file (one inline `<style>`, one inline `<script>`, four self-hosted fonts) with a warm golden-hour, cream-and-tomato look. The three sections are: a full-screen **hero** with a looping video background and a photo card that follows the cursor; a pinned **"Latest drops"** section with copy on the left and a 3D stack of five case cards on the right that peels away as you scroll; and a tall **"Meet the flock"** team section where the heading stays fixed in the centre, the page fades to near-black, and twelve photos rise past on both sides at different speeds. Every animation and interaction below must be rebuilt exactly, with the same libraries, timings, easings and numbers.
+
+---
+
+## 1. Libraries (load in this order, at the end of `<body>`)
+
+| Library | URL |
+|---|---|
+| GSAP 3.13.0 | https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js |
+| ScrollTrigger | https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js |
+| SplitText | https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js |
+| DrawSVGPlugin | https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js |
+| InertiaPlugin | https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/InertiaPlugin.min.js |
+| Lenis 1.3.17 | https://cdn.jsdelivr.net/npm/lenis@1.3.17/dist/lenis.min.js |
+
+Register ScrollTrigger, SplitText, DrawSVGPlugin and InertiaPlugin. If GSAP fails to load, make everything visible immediately (the page must never stay hidden). There is also a 4-second failsafe: if the page has not marked itself ready by then, reveal everything.
+
+## 2. Fonts
+
+Self-host the latin woff2 subset of each (in the standalone file they are embedded as base64 data URIs). All come from Google Fonts.
+
+| Family | Use | Axes / settings | Google Fonts source |
+|---|---|---|---|
+| Archivo (variable) | Heavy condensed grotesk: headlines, nav, labels, card titles | wght 100–900, wdth 62–125. Headlines use `"wght" 700, "wdth" 72`; card titles and badge `"wght" 800, "wdth" 72` | https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900 |
+| Playfair (variable, the 2.0 family "Playfair", not "Playfair Display") | Light high-contrast serif for the alternate headline words, eyebrows, paragraph, link | opsz 5–1200, wdth 87.5–112.5, wght 300–900. Alt headline words `"wght" 300, "wdth" 87.5, "opsz" 120`; eyebrows `"wght" 500, "wdth" 87.5, "opsz" 40`; paragraph `"wght" 400, "wdth" 100, "opsz" 20` | https://fonts.googleapis.com/css2?family=Playfair:opsz,wdth,wght@5..1200,87.5..112.5,300..900 |
+| Yellowtail | Script wordmark "Kolibrie" (nav logo and team stamp) | regular | https://fonts.googleapis.com/css2?family=Yellowtail |
+| Titan One | Bubbly name stickers on team photos | regular | https://fonts.googleapis.com/css2?family=Titan+One |
+
+Declare Archivo with `font-weight: 100 900; font-stretch: 62% 125%` and Playfair with `font-weight: 300 900; font-stretch: 87.5% 112.5%`, all with `font-display: swap`.
+
+## 3. Head, tokens and the scaling system
+
+- Title: **Kolibrie Studio**. Meta description: "Kolibrie: a small studio for scroll-stopping reels, films and motion." Standard UTF-8 charset and `width=device-width, initial-scale=1` viewport.
+- Colour tokens: cream `#faf3e4` (page background), ink `#141110` (text), tomato `#ef4a23` (accent), butter `#ffd46e`, sky `#8fc6e8`, pink `#f6a9c2`, sage `#b9c48a`, white `#ffffff`, night `#141110` (dark-theme background). A `--page` variable holds the current page background and defaults to cream.
+- Scaling: everything is sized in `rem`, and the root font size is fluid. Desktop: `html { font-size: calc(100vw / 90) }`, so 1 rem = 16 px at 1440 px wide. At 991 px wide and below: `calc(100vw / 60)`. At 600 px and below: `calc(100vw / 24.375)` (16 px at a 390 px phone).
+- Reset: border-box everywhere, zero margins and padding, links inherit colour with no underline, images are block-level. The body uses the page token as its background with `transition: background-color .7s cubic-bezier(.65,.05,0,1)`, ink text, Archivo, and `overflow-x: clip`.
+- Lenis helper rules: `html.lenis, html.lenis body { height: auto }` and `.lenis.lenis-smooth { scroll-behavior: auto !important }`.
+- Before the page is ready, `main` is `visibility: hidden` (until `html[data-page-ready]` is set). Every element marked for a text or scroll reveal starts `visibility: hidden` and is shown by the reveal code.
+
+### Shared type styles
+
+| Style | Font | Size (desktop / ≤991 / ≤600) | Other |
+|---|---|---|---|
+| Hero headline | Archivo 700, wdth 72 | 9 rem / 6.4 rem / 4 rem | uppercase, letter-spacing −0.02em, line-height 0.8em |
+| Section headline | Archivo 700, wdth 72 | 8 rem / 6 rem / 4.2 rem (team headline: 7 rem desktop, 4.2 rem phone) | same as above |
+| Alternate headline word | Playfair 300, wdth 87.5, opsz 120 | inherits | letter-spacing −0.035em |
+| Eyebrow M | Playfair 500, wdth 87.5, opsz 40 | 2.5 rem / – / 1.75 rem | letter-spacing −0.03em, line-height 1em |
+| Eyebrow S | same as M | 2 rem / – / 1.5 rem | same |
+| Paragraph | Playfair 400, wdth 100, opsz 20 | 1.25 rem | line-height 1.35, letter-spacing −0.01em |
+
+SplitText line wrappers get `padding-bottom: .06em; margin-bottom: -.06em` so descenders aren't clipped by the line masks.
+
+## 4. Assets (all direct generation links, never re-hosted)
+
+Images are served through the Higgsfield resizer, in the form `https://images.higgs.ai/?default=1&output=webp&url=<url-encoded result URL>&w=<width>&q=85`.
+
+| Asset | What it is | Native size | URL used |
+|---|---|---|---|
+| Hero video | Kling 3 loop (5.04 s, 1280×720, H.264, 24 fps, no sound): olive branch swaying hard on the left with sun flare flickering through it, leaf shadows racing across a terracotta wall on the right, empty flat cream centre | 1280×720 | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261110_231342_88260d66-aa30-4612-9157-d7f1b5a66d8c.mp4 |
+| Hero plate (video poster and reduced-motion still) | The same scene as a still | 2048×1360 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224241_f6feccd5-1c45-4d22-b369-f927916f9973.png&w=2048&q=85 |
+| Work sheet 1 | 2×2 grid of 16:9 campaign stills: 0 giant orange in sunglasses on a red vintage car roof on a Tuscan road, 1 woman laughing on a striped lilo in a turquoise pool from above, 2 croissant tower on a bakery counter with a hand grabbing one, 3 skateboarder mid-ollie on a sun-baked street | 2688×1520 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224238_b0899b4d-5876-4c63-98d3-8608d8dbe790.png&w=2400&q=85 |
+| Work sheet 2 | 2×2 grid: 0 friends at a night-market food stall under string lights, 1 surfer carrying a board along a sunset beach, 2 orange scooter by a pastel wall with bougainvillea, 3 orange soda bottle splashing on cream | 2688×1520 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224238_aee93a53-873f-470f-afb3-6395c22ab639.png&w=2400&q=85 |
+| Team sheet 1 | 2×2 grid of 3:4 portraits in a sunny old street: 0 woman with a coffee cup, 1 man with a film camera and backpack, 2 man in a hoodie and green jacket sitting on a wall, 3 woman in a red beanie | 1744×2336 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224239_be9bd6b1-debb-4a95-aadf-1a36e4d2f557.png&w=1600&q=85 |
+| Team sheet 2 | 2×2 grid: 0 woman eating fries on a bench, 1 man laughing against a terracotta wall, 2 man with red headphones round his neck, 3 woman with curly hair and glasses | 1744×2336 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224238_bfc657e7-cbc1-43fb-a726-e8be5dd42302.png&w=1600&q=85 |
+| Behind-the-scenes sheet | 2×2 grid: 0 cinema camera on a gimbal in a sunny street, 1 hands holding a blank clapperboard, 2 phone on a mini tripod filming a plate of pasta, 3 boom microphone and a gold reflector at sunset | 1744×2336 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224238_bf8567fa-9d67-4f1e-b4e0-5662c0bf70e4.png&w=1600&q=85 |
+
+### Cropping one photo out of a sheet (no local slicing)
+
+Each photo on the page is a `.crop` box with the attribute `data-crop="<sheet>:<cell>"` (cells 0–3, row-major). A script fills it at load: it inserts a `.cell` div whose aspect ratio is the cell's own ratio, sized to cover the box (`position: absolute; centred with translate(-50%,-50%); aspect-ratio: var(--ar); width: max(100cqw, calc(100cqh * var(--ar)))`; the box is `container-type: size; overflow: hidden`). Inside the cell is an `<img>` of the whole sheet, `position: absolute; max-width: none`, with width = sheetW / cellW × 100 %, height = sheetH / cellH × 100 %, left = −cellX / cellW × 100 %, top = −cellY / cellH × 100 %. Images are `loading="lazy"` and `decoding="async"`. Cell rectangles in source pixels `[x, y, w, h]`, each then inset by 4 px on every side so the white gutters never show:
+
+| Sheet | Cell 0 | Cell 1 | Cell 2 | Cell 3 |
+|---|---|---|---|---|
+| work1 (2688×1520) | 0,0,1336,752 | 1352,0,1336,752 | 0,768,1336,752 | 1352,768,1336,752 |
+| work2 (2688×1520) | 0,0,1335,749 | 1356,0,1332,749 | 0,770,1335,750 | 1356,770,1332,750 |
+| team1 (1744×2336) | 0,0,864,1156 | 881,0,863,1156 | 0,1175,864,1161 | 881,1175,863,1161 |
+| team2 (1744×2336) | 0,0,864,1159 | 880,0,864,1159 | 0,1176,864,1160 | 880,1176,864,1160 |
+| bts (1744×2336) | 0,0,865,1160 | 881,0,863,1160 | 0,1176,865,1160 | 881,1176,863,1160 |
+
+## 5. Page structure, top to bottom
+
+### 5.1 Load wipe (fixed overlay)
+
+A fixed full-screen layer (`z-index: 1000`, no pointer events, `overflow: clip`) holds one SVG (viewBox 0 0 1000 1000, `preserveAspectRatio="none"`, filling the screen) with a single tomato, round-capped, round-joined stroked path: `M43 259C296 11.5688 994 -3 922.994 498.259C851.988 999.517 281.229 1004.28 123 767C-35.2287 529.721 179 259 472 259C765 259 792 498.259 659 654C526 809.741 319 755 285 669.001C251 583.001 299 452 496 452C693 452 876.073 639.171 935 937.001`. Its initial stroke width is 0. Once the overlay gets `data-transition-ready` it is `display: none`.
+
+### 5.2 Cursor label ("View case →")
+
+A fixed element at the top-left (`z-index: 100`, no pointer events) containing a butter-yellow card 9.5 rem wide with `overflow: hidden`, scaled to 0 by default with `transition: transform .4s cubic-bezier(.65,.05,0,1)`. When its wrapper has `data-cursor-marquee-status="active"` the card scales to 1. Inside are two copies of the text "View case →" (Archivo 700 wdth 72, uppercase, 1.3 rem, padding .375em .25em, no wrap); the second sits at `left: 100%`. Both run a CSS keyframe that moves them to translateX(−100%) linearly forever, paused by default.
+
+### 5.3 Nav (fixed, z-index 50)
+
+Padding 1.25 rem top/bottom and 1.5 rem left/right, a flex row with space-between; the bar itself ignores pointer events but its children don't.
+- Left: the wordmark "Kolibrie" in Yellowtail, 3.6 rem, line-height 1, tomato, rotated −8° around its left-centre, margin-top .2 rem. It links to the top.
+- Centre, absolutely centred at top 1.25 rem: a white pill 3 rem tall, padding 0 1.25 rem, gap 1.5 rem, holding three uppercase links in Archivo 700 wdth 72 at 1.05 rem, letter-spacing −0.01em: **About** (to the team section), **Work**, **Services** (both to the work section). Each link is a column flex with an empty underline box under it (absolute, full width, top 100 %, height .5em, tomato) that the draw-underline effect fills on hover.
+- Right: a white box in the same style with gap .5 rem: a .45 rem tomato dot, then **Contact** (to the team section).
+- At 991 px and below the centre pill is hidden. At 600 px and below the nav padding is 1 rem, the logo 2.6 rem, and the Contact box 2.5 rem tall at .95 rem text with .9 rem side padding.
+- Every in-page `#` link scrolls smoothly with Lenis (`lenis.scrollTo(target, { duration: 1.4 })`; native smooth scroll under reduced motion).
+
+### 5.4 Hero (100vh, `data-cursor-cards`, threshold 300)
+
+`height: 100vh`, overflow hidden, content centred both ways.
+- **Background video**: an absolutely positioned full-bleed `<video muted loop playsinline preload="auto" aria-hidden>` with `object-fit: cover; object-position: center 50%` (on phones `6% 50%`, which keeps the olive branch in view). Its poster is the hero plate. Unless reduced motion is on, its src is the Kling video and it plays. With reduced motion the src is removed and only the poster shows. This is re-checked when the setting changes.
+- **Cursor card** (z-index 1, behind the text): a 16 rem square, centred with `translate: -50% -50%` (use the CSS `translate` property so GSAP's x/y stack on top of it), `overflow: hidden`, hidden at start. Inside is a media layer scaled to 1.2 that holds eight stacked crop boxes, of which only the one with class `on` is visible. In order: work2:1 surfer, work1:0 orange car, work2:3 soda, work1:1 pool, work2:2 scooter, work1:2 croissants, work2:0 night market, work1:3 skater.
+- **Content** (z-index 2, column flex, centred, gap 2 rem, margin-top −3 rem):
+  - The headline (h1) on two lines: "Stories that" / "get **shared**", where "shared" is the alternate serif word. Rendered in uppercase: "STORIES THAT / GET SHARED". The h1 has `data-text-reveal="chars"` and the font-weight hover (rest 700, near 200, radius 400). The span around "shared" has its own font-weight hover (rest 300, near 800, radius 400).
+  - The link "See the reel" (Playfair 500, wdth 87.5, opsz 40, 2.1 rem, letter-spacing −0.03em, line-height 1, gap .375em), linking to the work section. The text has an always-on drawn underline: its box sits at top 118 %, height .6em, tomato. Next to it is a 1em tomato square with a white down-arrow (a two-copy wrapper; on hover the copies slide down 100 % with `transform .525s cubic-bezier(.175,.885,.32,1.275)`). The arrow path in a 14×13 box: `M12.94 5.7 9.95 8 6.9 10.37l.84 1.86V0h-2.55v12.23l.85-1.86L3 8 0 5.7V9.05l6.47 4.95 6.47-4.95z`.
+- **Client marquee**: absolutely positioned at bottom 1.5 rem, full width, z-index 2. One collection of eight tomato abstract icon marks drawn as inline SVG (made-up logos, not real brands): a six-spoke asterisk of round-capped strokes; two capsule "D" shapes side by side; three wavy lines; four diamonds in a diamond pattern; a half sun over three bars; two arches; a four-point sparkle star; a circle with a cross inside. Each sits in a 9×7 rem box with 2.5 rem side margins, with the icon at 60 %. Phones: 5.5×5 rem boxes with 1 rem margins. Settings: direction left, speed 30, scroll speed 10, duplicate 2 (behaviour in section 6).
+- Phones (≤600 px): content gap 1.4 rem, margin-top 5 rem, side padding 1 rem, link 1.6 rem. The cursor card is always visible as a static 7.5 rem card at top 13 %, centred horizontally, rotated −5°, showing the first photo.
+
+### 5.5 "Latest drops" (two columns, pinned)
+
+The section has `data-featured-stack` with scroll factor 1.2. Inside, a pin element 100vh tall uses a two-column grid (38fr / 62fr, gap 2 rem, padding 0 3 rem 0 5 rem, items centred vertically, overflow hidden).
+- **Left column** (column flex, gap 1.5 rem, centred vertically; one scroll-reveal group):
+  - Eyebrow S, max-width 26 rem: "Made to be watched twice. A handful of what left our edit desk lately." (line reveal)
+  - Section headline: "Latest" + alternate serif "drops" (uppercase "LATEST DROPS", wrapping to two lines in the column). Char reveal, plus the font-weight hover (heavy word rest 700 → near 200, serif word rest 300 → near 800, radius 400).
+  - Nothing else: no list and no button.
+- **Right column (stage)**: `position: relative; height: 100%; perspective: 1400px`. Inside is a full-height stack root (`transform-style: preserve-3d`) with five slides, each `position: absolute; aspect-ratio: 1.75; width: min(80vh, 52vw); left: 50%; top: calc(50% - 5vh); translate: -50% -50%`. Each slide is a link card: a solid colour frame with padding 1.75vh, a crop box filling it, a bottom gradient overlay inset 1.75vh (`linear-gradient(#0000 55%, #0006)`), and a centred title at bottom 2.4em in Archivo 800 wdth 72, uppercase, 7.5vh, line-height .8, letter-spacing −0.02em, cream, with a soft text-shadow `0 .05em .3em rgba(0,0,0,.25)`. Every card carries `data-cursor-marquee-text="View case →"`. Front to back:
+
+| # | Title | Frame colour | Photo |
+|---|---|---|---|
+| 1 | SQUEEZE THE SUN | tomato | work1:0 |
+| 2 | DEEP END DAYS | sky | work1:1 |
+| 3 | FLAKE & BAKE | butter | work1:2 |
+| 4 | CURB APPEAL | sage | work1:3 |
+| 5 | NIGHT BITES | pink | work2:0 |
+
+- **Badge**: absolute at bottom-right of the stage (right 1 rem, bottom 1 rem), 9×9 rem, z-index 5. An SVG (viewBox 200×200) with a tomato circle r 98; around it, on a circle path of radius 70, the text "SCROLL · SAVE · SHARE · REPEAT ·" in Archivo 800 wdth 80, 24 px, cream, stretched to `textLength 436` with `lengthAdjust="spacing"`; in the middle, a cream outline sun (a circle r 17 plus eight round-capped rays, stroke 5).
+- **≤991 px**: no pinning. Single column, height auto, padding 6 rem 1.5 rem 4 rem, gap 3 rem. The cards become a vertical list (relative position, full width, gap 1.5 rem), frame padding 1 rem, title 3.4 rem at bottom 1.6em (2 rem on phones), and the badge is hidden.
+
+### 5.6 "Meet the flock" (tall, sticky title, dark theme)
+
+The section is 340vh tall (260vh at 991 px and below) and has `data-page-theme="dark"`.
+- **Sticky title** (`position: sticky; top: 0; height: 100vh`, content centred, z-index 1). A column flex with gap 1.4 rem, centred text, as one scroll-reveal group:
+  - A stamp sticker (absolute, 10 rem wide, left −3 rem, top −8 rem, rotated −10°): an SVG ellipse (rx 104, ry 58) with a cream fill and a 10-unit tomato stroke, with "Kolibrie" in Yellowtail 54 px tomato rotated −8° inside. It has the momentum hover.
+  - Eyebrow M: "The people behind the frames" (line reveal).
+  - Headline at 7 rem: serif "Meet", heavy "the", serif "flock", shown as "MEET THE FLOCK" with only "THE" heavy. Char reveal, plus the font-weight hover (heavy rest 700 → 200, serif words rest 300 → 800, radius 400).
+  - Paragraph, max-width 26 rem: "Twelve makers, one group chat. We shoot, cut and animate before the coffee goes cold."
+- **Photo layer** (absolute over the whole section, z-index 2, no pointer events except on the photos): twelve absolutely placed photo cards. Each has a 4:5 crop with a warm placeholder background `#e9dcc6`, a rotation, and a parallax speed. Team members get a name sticker: Titan One 3.4 rem, tomato fill with a .32 rem cream stroke (`-webkit-text-stroke` with `paint-order: stroke fill`), centred at bottom −0.9 rem, rotated by its own angle. Behind-the-scenes shots get a caption tag instead: a cream box at bottom-left .7 rem, Archivo 700 wdth 72, uppercase, .9 rem, padding .25 .5 rem.
+
+| Side | Offset | Top | Width | Rotate | Speed | Photo | Label |
+|---|---|---|---|---|---|---|---|
+| left | 2.5vw | 3 % | 14 rem | −4° | 1 | team1:0 | Noor (−7°) |
+| left | 21vw | 19 % | 11 rem | 3° | 0.6 | bts:0 | ON SET |
+| left | 3vw | 33 % | 13 rem | 5° | 1.3 | team1:1 | Sem (4°) |
+| left | 23vw | 49 % | 13.5 rem | −3° | 0.8 | team2:3 | Mila (−5°) |
+| left | 2vw | 64 % | 11.5 rem | −6° | 1.15 | bts:2 | DINNER, IN 9:16 |
+| left | 20vw | 79 % | 14 rem | 4° | 0.7 | team1:2 | Daan (6°) |
+| right | 3vw | 2 % | 13.5 rem | 4° | 0.75 | team2:0 | Lotte (5°) |
+| right | 22vw | 17 % | 11 rem | −5° | 1.25 | bts:1 | TAKE ONE |
+| right | 2.5vw | 32 % | 14 rem | −3° | 0.9 | team2:1 | Jules (−6°) |
+| right | 23vw | 48 % | 13 rem | 5° | 1.4 | team1:3 | Yara (4°) |
+| right | 3vw | 63 % | 11.5 rem | 6° | 0.65 | bts:3 | GOLDEN HOUR |
+| right | 20vw | 78 % | 14 rem | −4° | 1.05 | team2:2 | Kenji (−4°) |
+
+The photos form two staggered columns per side: an outer one at the edge and an inner one that slides across the ends of the centred title as it rises. The photo layer (z-index 2) is always above the sticky title (z-index 1), so the title text sits behind the photos as they pass over it.
+- **Phones (≤600 px)**: the photos stay above the title; every photo is 8 rem wide, the odd ones pinned to −1 rem from their edge and the even ones at 4 rem from it, so they pass over the title; and only one photo sits at any height: their tops are overridden so they alternate left and right down the section (left photos 1–6 at 1, 17, 33, 49, 65, 81 %; right photos 1–6 at 9, 25, 41, 57, 73, 89 %); name stickers are 1.9 rem with a .22 rem stroke; caption tags are hidden. The stamp is 6 rem at left 0, top −5 rem, and the title gets side padding 1.5 rem.
+- **Dark theme**: while this section is active, `html[data-theme="dark"]` sets the page background to night `#141110` (the body fades over .7 s with `cubic-bezier(.65,.05,0,1)`) and the section's text to cream over the same .7 s. Photos, stickers, nav boxes and the logo keep their colours.
+
+## 6. Motion and interactions (all exact)
+
+### 6.1 Smooth scroll
+Lenis with `{ lerp: 0.165, wheelMultiplier: 1.25 }`, driven by the GSAP ticker (`lenis.raf(time * 1000)`), with `lenis.on("scroll", ScrollTrigger.update)` and `gsap.ticker.lagSmoothing(0)`. Lenis is off under reduced motion.
+
+### 6.2 Load sequence
+Start when `document.fonts.ready` resolves, or after 1.5 s, whichever comes first. Set `html[data-page-ready]`. Then run one timeline:
+
+| Time | What happens |
+|---|---|
+| 0 s | main `autoAlpha: 0`; the wipe path is set to `drawSVG: "0% 100%"` and `strokeWidth: "30%"`, so the thick tomato scribble covers the screen |
+| 0.4 s ("reveal" label) | main becomes visible; the text reveal starts with a base delay of 0.6 s; page init runs (all scroll and hover systems); the path tweens to `drawSVG: "100% 100%"`, `strokeWidth: "5%"` over 1.25 s, `power1.inOut`, which unwinds the scribble off the screen; when it finishes, the overlay gets `data-transition-ready` and is hidden |
+| ~1.3 s after init | the hero link's always-on underline draws in (0.6 s) |
+
+Under reduced motion: no wipe, no Lenis; main shows instantly, reveals are skipped, and init still runs.
+
+### 6.3 Text reveal on load (`data-text-reveal`)
+SplitText with `type: "chars,words,lines"` for chars mode or `"lines,words"` for lines mode, `linesClass: "line"`, `charsClass: "char"`, `mask: "lines"`, and `autoSplit` off whenever the element has the font-weight hover (so the hover keeps the same char nodes). Tween chars (or lines) from `yPercent: 135` to 0, duration 1, `expo.out`. Chars stagger `0.07 × 0.25 = 0.0175 s` each from the start; lines stagger 0.07 s. Inside a `data-text-reveal-group`, each later element adds 0.12 s. When done, dispatch a `reveal:done` event.
+
+### 6.4 Scroll reveal (`data-scroll-reveal`)
+Same split settings and the same tween (`yPercent 135 → 0`, 1 s, `expo.out`, stagger 0.07, or 0.0175 for chars). Mode `"element"` is a plain `y: 24, autoAlpha: 0 → 0, 1` over 0.8 s `expo.out`. Elements inside a `data-scroll-reveal-group` go into one timeline triggered once at `"top 85%"` of the group, 0.12 s apart. As above, `autoSplit` is off when the element has the font-weight hover.
+
+### 6.5 Draw underline (`data-draw-line`)
+Six hand-drawn stroke variants (viewBox 310×40, stroke width 10, round caps, `currentColor`, `preserveAspectRatio="none"`), cycled in order from a random start:
+1. `M5 20.9999C26.7762 16.2245 49.5532 11.5572 71.7979 14.6666C84.9553 16.5057 97.0392 21.8432 109.987 24.3888C116.413 25.6523 123.012 25.5143 129.042 22.6388C135.981 19.3303 142.586 15.1422 150.092 13.3333C156.799 11.7168 161.702 14.6225 167.887 16.8333C181.562 21.7212 194.975 22.6234 209.252 21.3888C224.678 20.0548 239.912 17.991 255.42 18.3055C272.027 18.6422 288.409 18.867 305 17.9999`
+2. `M5 24.2592C26.233 20.2879 47.7083 16.9968 69.135 13.8421C98.0469 9.5853 128.407 4.02322 158.059 5.14674C172.583 5.69708 187.686 8.66104 201.598 11.9696C207.232 13.3093 215.437 14.9471 220.137 18.3619C224.401 21.4596 220.737 25.6575 217.184 27.6168C208.309 32.5097 197.199 34.281 186.698 34.8486C183.159 35.0399 147.197 36.2657 155.105 26.5837C158.11 22.9053 162.993 20.6229 167.764 18.7924C178.386 14.7164 190.115 12.1115 201.624 10.3984C218.367 7.90626 235.528 7.06127 252.521 7.49276C258.455 7.64343 264.389 7.92791 270.295 8.41825C280.321 9.25056 296 10.8932 305 13.0242`
+3. `M5 29.5014C9.61174 24.4515 12.9521 17.9873 20.9532 17.5292C23.7742 17.3676 27.0987 17.7897 29.6575 19.0014C33.2644 20.7093 35.6481 24.0004 39.4178 25.5014C48.3911 29.0744 55.7503 25.7731 63.3048 21.0292C67.9902 18.0869 73.7668 16.1366 79.3721 17.8903C85.1682 19.7036 88.2173 26.2464 94.4121 27.2514C102.584 28.5771 107.023 25.5064 113.276 20.6125C119.927 15.4067 128.83 12.3333 137.249 15.0014C141.418 16.3225 143.116 18.7528 146.581 21.0014C149.621 22.9736 152.78 23.6197 156.284 24.2514C165.142 25.8479 172.315 17.5185 179.144 13.5014C184.459 10.3746 191.785 8.74853 195.868 14.5292C199.252 19.3205 205.597 22.9057 211.621 22.5014C215.553 22.2374 220.183 17.8356 222.979 15.5569C225.4 13.5845 227.457 11.1105 230.742 10.5292C232.718 10.1794 234.784 12.9691 236.164 14.0014C238.543 15.7801 240.717 18.4775 243.356 19.8903C249.488 23.1729 255.706 21.2551 261.079 18.0014C266.571 14.6754 270.439 11.5202 277.146 13.6125C280.725 14.7289 283.221 17.209 286.393 19.0014C292.321 22.3517 298.255 22.5014 305 22.5014`
+4. `M17.0039 32.6826C32.2307 32.8412 47.4552 32.8277 62.676 32.8118C67.3044 32.807 96.546 33.0555 104.728 32.0775C113.615 31.0152 104.516 28.3028 102.022 27.2826C89.9573 22.3465 77.3751 19.0254 65.0451 15.0552C57.8987 12.7542 37.2813 8.49399 44.2314 6.10216C50.9667 3.78422 64.2873 5.81914 70.4249 5.96641C105.866 6.81677 141.306 7.58809 176.75 8.59886C217.874 9.77162 258.906 11.0553 300 14.4892`
+5. `M4.99805 20.9998C65.6267 17.4649 126.268 13.845 187.208 12.8887C226.483 12.2723 265.751 13.2796 304.998 13.9998`
+6. `M5 29.8857C52.3147 26.9322 99.4329 21.6611 146.503 17.1765C151.753 16.6763 157.115 15.9505 162.415 15.6551C163.28 15.6069 165.074 15.4123 164.383 16.4275C161.704 20.3627 157.134 23.7551 153.95 27.4983C153.209 28.3702 148.194 33.4751 150.669 34.6605C153.638 36.0819 163.621 32.6063 165.039 32.2029C178.55 28.3608 191.49 23.5968 204.869 19.5404C231.903 11.3436 259.347 5.83254 288.793 5.12258C294.094 4.99476 299.722 4.82265 305 5.45025`
+
+On mouseenter, insert the next variant, set `drawSVG: "0%"` and tween to `"100%"` over 0.5 s `power2.inOut`. On mouseleave (after any running draw finishes), tween to `drawSVG: "100% 100%"` over 0.5 s `power2.inOut`, then remove it. Links marked "always" draw once (0.6 s) and never erase.
+
+### 6.6 Font weight follows the cursor (`data-font-weight-hover`)
+Used on all three section headlines. Off on touch devices (`hover: none` or `pointer: coarse`) and under reduced motion. Take each top-level marked element; reuse the chars from its reveal split (wait for `reveal:done` on load-revealed headings). Otherwise split into chars and words with autoSplit off. For each char, read rest / near / radius from the nearest marked ancestor, set a `--wght` custom property to rest, and rewrite its `font-variation-settings` so `'wght' var(--wght)` replaces the existing wght axis while the other axes (wdth, opsz) are kept. Store each char's page-space centre. On every GSAP tick: distance d from the pointer's page position; factor f = d ≥ radius ? 0 : 1 − d / radius; target = clamp(rest + (near − rest) × f, between rest and near). If it changed by at least 1, tween `--wght` with a `gsap.quickTo(char, "--wght", { duration: 0.4, ease: "power2.out" })`. Re-measure every char's centre on resize and on every scroll event (the work and team headlines are pinned or sticky, so their page position changes as you scroll), and shift the stored pointer Y by the scroll delta so it stays in page space.
+
+### 6.7 Hero cursor card (desktop ≥992 px with a fine hover pointer only)
+quickTo x / y / rotation on the card: 1 s `power4`. quickTo xPercent (0.6 s `power2`) and yPercent (0.7 s `power2`) on the inner media layer. The first photo is `on` and the card starts at `autoAlpha 0`. On mousemove over the hero: if the pointer is over a link or button, fade the card out (0.25 s `power2.out`) and stop; otherwise fade it back in. On the first move, place the card instantly at x = clientX − innerWidth/2 and y = clientY − innerHeight/2 − heroTop, then fade it in (0.3 s). Every move: dx = (x − lastX)/2 and dy = (y − lastY)/2; rotation = (x − lastX)/4; card x / y follow the pointer by the same formula; the media layer gets xPercent −clamp(−8, 8, dx) and yPercent −clamp(−8, 8, dy), a small counter-drift. Add |dx| + |dy| to a travel counter; when it passes 300, reset it and switch `on` to the next photo in order. 66 ms after the last move, ease rotation and drift back to 0. On mouseleave: reset everything and fade out (0.3 s).
+
+### 6.8 Client marquee that flips with scroll direction
+Loop duration = speed (30) × (collection width / viewport width) × f, where f is 1 on desktop, 0.5 under 991 px and 0.25 under 479 px. Give the scroll wrapper margin-left −10 % and width 120 % (scroll speed 10), and append two clones of the collection. Tween all collections `xPercent: -100`, repeat −1, linear, start at total progress 0.5, after setting them to xPercent −100 (direction left = −1). A ScrollTrigger over the marquee flips `timeScale` to −direction when scrolling down and +direction when scrolling up. A second scrubbed trigger (scrub 0, from top-of-marquee-at-viewport-bottom to bottom-at-top) moves the wrapper from x +10vw to −10vw.
+
+### 6.9 "Latest drops" 3D stack (desktop ≥992 px)
+Constants: depth 120, offset 40, tiltX 6, tiltY 10, segment duration 1, badge spin 180. Set each slide b: `z: -b × 120, y: -b × 40, zIndex: count − b, autoAlpha 1`. In a paused timeline, for every slide except the last, at time b: move it `y: "+=" + innerHeight × 0.9` (`power2.in`, duration 1) and fade it to autoAlpha 0 (linear, 0.25) starting at b + 0.7; at the same time, move every slide behind it forward one step to `z: -C × 120, y: -C × 40` (C = its new index, linear, duration 1). The badge rotates 0 → 180° linearly across the whole timeline. Total duration = count − 1 (4). ScrollTrigger: trigger the section, start "top top", end `+= innerHeight × 1.2 × (count − 1)`, pin the 100vh pin element with pin spacing, scrub 0.3, refreshPriority 1, invalidateOnRefresh; onUpdate sets the timeline progress to the trigger progress. Mouse tilt (not under reduced motion): quickTo rotationX and rotationY on the stack root (0.6 s `power3`); on mousemove over the pin, rotationX = −((y − top)/height − 0.5) × 6 and rotationY = ((x − left)/width − 0.5) × 10; mouseleave eases both to 0.
+
+### 6.10 "View case →" cursor label (fine hover pointer only)
+quickTo x / y on the label wrapper (0.4 s `power3`). It snaps to the pointer on the first move. On every pointermove and scroll, check `elementFromPoint` for the nearest `[data-cursor-marquee-text]`. On entering one, copy its text into both spans, set the keyframe duration to text length / 5 seconds, run it, and set the status to active (the card scales in). On leaving, set it to not-active (the card scales out) and pause the scroll 0.4 s later.
+
+### 6.11 Team photo parallax
+gsap.matchMedia with desktop (≥992), tablet (480–991), mobile (≤479) and reduced motion (none). The distance is 320 × k, where k is 1 on desktop, 0.5 on tablet and 0.3 on mobile. Each photo tweens from `y: distance × speed` to `y: −distance × speed`, linear, scrubbed (scrub true) over the section, start `"clamp(top bottom)"`, end `"clamp(bottom top)"`, invalidateOnRefresh, refreshPriority −1. Every photo rises as you scroll down, each at its own speed from the table, which gives the layered depth.
+
+### 6.12 Momentum hover (InertiaPlugin, fine hover pointer, no reduced motion)
+On the team section: track the pointer velocity per animation frame (vx, vy = this frame's delta). When the pointer enters a photo (or the stamp), compute the offset from the target's centre (F, R), torque = (F × vy − R × vx) / hypot(F, R), and run `gsap.to(target, { inertia: { x: { velocity: clamp(±1080, vx × 30), end: 0 }, y: { velocity: clamp(±1080, vy × 30), end: 0 }, rotation: { velocity: clamp(±60, torque × 20), end: 0 }, resistance: 200 } })`. The photo gets flicked in the direction of the swipe and springs back.
+
+### 6.13 Page theme switch
+A ScrollTrigger on every `[data-page-theme]` element: start "top 55%", end "bottom 45%", refreshPriority −1. While active, set `html[data-theme]` to the element's value ("dark"); otherwise remove it. The background and text colours fade through the CSS transitions in section 5.6, and scrolling back up returns the cream page.
+
+## 7. Reduced motion
+`prefers-reduced-motion: reduce` gives: no wipe, no Lenis, no reveals (all text visible), no font-weight hover, no momentum hover, no marquee movement, no stack tilt, no team parallax, and the hero shows the still poster. The hero cursor card, the "View case →" label and the pinned card stack (its drop-and-advance steps and badge spin) still work, because they are tied to the pointer or scroll position rather than to ambient motion. The team section becomes auto height: the title sits normally with 8 rem top and 4 rem bottom padding, and the twelve photos flow in a responsive grid (`repeat(auto-fill, minmax(14rem, 1fr))`, gap 2 rem, padding 2 rem).
+
+## 8. Acceptance checklist
+- At 1440×900: the scribble wipe unwinds and "STORIES THAT / GET SHARED" rises in letter by letter, with the underline drawn under "See the reel".
+- Moving the mouse in the hero shows a 16 rem photo card trailing behind the headline. It tilts with the movement and switches photo about every 600 px of movement, and it hides over the link.
+- Near any of the three headlines, the heavy letters thin out and the serif letters thicken within 400 px of the pointer.
+- The work section pins for 4.8 screen heights. The tomato card drops away and the sky card moves forward, and so on to "Night Bites". The badge turns half a circle. The stack tilts toward the mouse and shows the yellow "View case →" label over the cards. The front card sits level with the left copy.
+- The team section turns the page near-black with cream text. "MEET THE FLOCK" stays centred while twelve photos rise past at different speeds on both sides, sliding over the title text, and a fast swipe flicks a photo. Scrolling back up returns the cream background.
+- Phone (390 px): a static tilted photo card above the headline, a stacked card list, and small photos rising over the team title. No horizontal scroll.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# Kolibrie Studio: recreation prompt
+
+Build a three-section landing page for **Kolibrie**, a fictional studio that makes short-form social films, reels and motion. It is a single self-contained HTML file (one inline `<style>`, one inline `<script>`, four self-hosted fonts) with a warm golden-hour, cream-and-tomato look. The three sections are: a full-screen **hero** with a looping video background and a photo card that follows the cursor; a pinned **"Latest drops"** section with copy on the left and a 3D stack of five case cards on the right that peels away as you scroll; and a tall **"Meet the flock"** team section where the heading stays fixed in the centre, the page fades to near-black, and twelve photos rise past on both sides at different speeds. Every animation and interaction below must be rebuilt exactly, with the same libraries, timings, easings and numbers.
+
+---
+
+## 1. Libraries (load in this order, at the end of `<body>`)
+
+| Library | URL |
+|---|---|
+| GSAP 3.13.0 | https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js |
+| ScrollTrigger | https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js |
+| SplitText | https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js |
+| DrawSVGPlugin | https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/DrawSVGPlugin.min.js |
+| InertiaPlugin | https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/InertiaPlugin.min.js |
+| Lenis 1.3.17 | https://cdn.jsdelivr.net/npm/lenis@1.3.17/dist/lenis.min.js |
+
+Register ScrollTrigger, SplitText, DrawSVGPlugin and InertiaPlugin. If GSAP fails to load, make everything visible immediately (the page must never stay hidden). There is also a 4-second failsafe: if the page has not marked itself ready by then, reveal everything.
+
+## 2. Fonts
+
+Self-host the latin woff2 subset of each (in the standalone file they are embedded as base64 data URIs). All come from Google Fonts.
+
+| Family | Use | Axes / settings | Google Fonts source |
+|---|---|---|---|
+| Archivo (variable) | Heavy condensed grotesk: headlines, nav, labels, card titles | wght 100–900, wdth 62–125. Headlines use `"wght" 700, "wdth" 72`; card titles and badge `"wght" 800, "wdth" 72` | https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900 |
+| Playfair (variable, the 2.0 family "Playfair", not "Playfair Display") | Light high-contrast serif for the alternate headline words, eyebrows, paragraph, link | opsz 5–1200, wdth 87.5–112.5, wght 300–900. Alt headline words `"wght" 300, "wdth" 87.5, "opsz" 120`; eyebrows `"wght" 500, "wdth" 87.5, "opsz" 40`; paragraph `"wght" 400, "wdth" 100, "opsz" 20` | https://fonts.googleapis.com/css2?family=Playfair:opsz,wdth,wght@5..1200,87.5..112.5,300..900 |
+| Yellowtail | Script wordmark "Kolibrie" (nav logo and team stamp) | regular | https://fonts.googleapis.com/css2?family=Yellowtail |
+| Titan One | Bubbly name stickers on team photos | regular | https://fonts.googleapis.com/css2?family=Titan+One |
+
+Declare Archivo with `font-weight: 100 900; font-stretch: 62% 125%` and Playfair with `font-weight: 300 900; font-stretch: 87.5% 112.5%`, all with `font-display: swap`.
+
+## 3. Head, tokens and the scaling system
+
+- Title: **Kolibrie Studio**. Meta description: "Kolibrie: a small studio for scroll-stopping reels, films and motion." Standard UTF-8 charset and `width=device-width, initial-scale=1` viewport.
+- Colour tokens: cream `#faf3e4` (page background), ink `#141110` (text), tomato `#ef4a23` (accent), butter `#ffd46e`, sky `#8fc6e8`, pink `#f6a9c2`, sage `#b9c48a`, white `#ffffff`, night `#141110` (dark-theme background). A `--page` variable holds the current page background and defaults to cream.
+- Scaling: everything is sized in `rem`, and the root font size is fluid. Desktop: `html { font-size: calc(100vw / 90) }`, so 1 rem = 16 px at 1440 px wide. At 991 px wide and below: `calc(100vw / 60)`. At 600 px and below: `calc(100vw / 24.375)` (16 px at a 390 px phone).
+- Reset: border-box everywhere, zero margins and padding, links inherit colour with no underline, images are block-level. The body uses the page token as its background with `transition: background-color .7s cubic-bezier(.65,.05,0,1)`, ink text, Archivo, and `overflow-x: clip`.
+- Lenis helper rules: `html.lenis, html.lenis body { height: auto }` and `.lenis.lenis-smooth { scroll-behavior: auto !important }`.
+- Before the page is ready, `main` is `visibility: hidden` (until `html[data-page-ready]` is set). Every element marked for a text or scroll reveal starts `visibility: hidden` and is shown by the reveal code.
+
+### Shared type styles
+
+| Style | Font | Size (desktop / ≤991 / ≤600) | Other |
+|---|---|---|---|
+| Hero headline | Archivo 700, wdth 72 | 9 rem / 6.4 rem / 4 rem | uppercase, letter-spacing −0.02em, line-height 0.8em |
+| Section headline | Archivo 700, wdth 72 | 8 rem / 6 rem / 4.2 rem (team headline: 7 rem desktop, 4.2 rem phone) | same as above |
+| Alternate headline word | Playfair 300, wdth 87.5, opsz 120 | inherits | letter-spacing −0.035em |
+| Eyebrow M | Playfair 500, wdth 87.5, opsz 40 | 2.5 rem / – / 1.75 rem | letter-spacing −0.03em, line-height 1em |
+| Eyebrow S | same as M | 2 rem / – / 1.5 rem | same |
+| Paragraph | Playfair 400, wdth 100, opsz 20 | 1.25 rem | line-height 1.35, letter-spacing −0.01em |
+
+SplitText line wrappers get `padding-bottom: .06em; margin-bottom: -.06em` so descenders aren't clipped by the line masks.
+
+## 4. Assets (all direct generation links, never re-hosted)
+
+Images are served through the Higgsfield resizer, in the form `https://images.higgs.ai/?default=1&output=webp&url=<url-encoded result URL>&w=<width>&q=85`.
+
+| Asset | What it is | Native size | URL used |
+|---|---|---|---|
+| Hero video | Kling 3 loop (5.04 s, 1280×720, H.264, 24 fps, no sound): olive branch swaying hard on the left with sun flare flickering through it, leaf shadows racing across a terracotta wall on the right, empty flat cream centre | 1280×720 | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261110_231342_88260d66-aa30-4612-9157-d7f1b5a66d8c.mp4 |
+| Hero plate (video poster and reduced-motion still) | The same scene as a still | 2048×1360 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224241_f6feccd5-1c45-4d22-b369-f927916f9973.png&w=2048&q=85 |
+| Work sheet 1 | 2×2 grid of 16:9 campaign stills: 0 giant orange in sunglasses on a red vintage car roof on a Tuscan road, 1 woman laughing on a striped lilo in a turquoise pool from above, 2 croissant tower on a bakery counter with a hand grabbing one, 3 skateboarder mid-ollie on a sun-baked street | 2688×1520 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224238_b0899b4d-5876-4c63-98d3-8608d8dbe790.png&w=2400&q=85 |
+| Work sheet 2 | 2×2 grid: 0 friends at a night-market food stall under string lights, 1 surfer carrying a board along a sunset beach, 2 orange scooter by a pastel wall with bougainvillea, 3 orange soda bottle splashing on cream | 2688×1520 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224238_aee93a53-873f-470f-afb3-6395c22ab639.png&w=2400&q=85 |
+| Team sheet 1 | 2×2 grid of 3:4 portraits in a sunny old street: 0 woman with a coffee cup, 1 man with a film camera and backpack, 2 man in a hoodie and green jacket sitting on a wall, 3 woman in a red beanie | 1744×2336 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224239_be9bd6b1-debb-4a95-aadf-1a36e4d2f557.png&w=1600&q=85 |
+| Team sheet 2 | 2×2 grid: 0 woman eating fries on a bench, 1 man laughing against a terracotta wall, 2 man with red headphones round his neck, 3 woman with curly hair and glasses | 1744×2336 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224238_bfc657e7-cbc1-43fb-a726-e8be5dd42302.png&w=1600&q=85 |
+| Behind-the-scenes sheet | 2×2 grid: 0 cinema camera on a gimbal in a sunny street, 1 hands holding a blank clapperboard, 2 phone on a mini tripod filming a plate of pasta, 3 boom microphone and a gold reflector at sunset | 1744×2336 | https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261110_224238_bf8567fa-9d67-4f1e-b4e0-5662c0bf70e4.png&w=1600&q=85 |
+
+### Cropping one photo out of a sheet (no local slicing)
+
+Each photo on the page is a `.crop` box with the attribute `data-crop="<sheet>:<cell>"` (cells 0–3, row-major). A script fills it at load: it inserts a `.cell` div whose aspect ratio is the cell's own ratio, sized to cover the box (`position: absolute; centred with translate(-50%,-50%); aspect-ratio: var(--ar); width: max(100cqw, calc(100cqh * var(--ar)))`; the box is `container-type: size; overflow: hidden`). Inside the cell is an `<img>` of the whole sheet, `position: absolute; max-width: none`, with width = sheetW / cellW × 100 %, height = sheetH / cellH × 100 %, left = −cellX / cellW × 100 %, top = −cellY / cellH × 100 %. Images are `loading="lazy"` and `decoding="async"`. Cell rectangles in source pixels `[x, y, w, h]`, each then inset by 4 px on every side so the white gutters never show:
+
+| Sheet | Cell 0 | Cell 1 | Cell 2 | Cell 3 |
+|---|---|---|---|---|
+| work1 (2688×1520) | 0,0,1336,752 | 1352,0,1336,752 | 0,768,1336,752 | 1352,768,1336,752 |
+| work2 (2688×1520) | 0,0,1335,749 | 1356,0,1332,749 | 0,770,1335,750 | 1356,770,1332,750 |
+| team1 (1744×2336) | 0,0,864,1156 | 881,0,863,1156 | 0,1175,864,1161 | 881,1175,863,1161 |
+| team2 (1744×2336) | 0,0,864,1159 | 880,0,864,1159 | 0,1176,864,1160 | 880,1176,864,1160 |
+| bts (1744×2336) | 0,0,865,1160 | 881,0,863,1160 | 0,1176,865,1160 | 881,1176,863,1160 |
+
+## 5. Page structure, top to bottom
+
+### 5.1 Load wipe (fixed overlay)
+
+A fixed full-screen layer (`z-index: 1000`, no pointer events, `overflow: clip`) holds one SVG (viewBox 0 0 1000 1000, `preserveAspectRatio="none"`, filling the screen) with a single tomato, round-capped, round-joined stroked path: `M43 259C296 11.5688 994 -3 922.994 498.259C851.988 999.517 281.229 1004.28 123 767C-35.2287 529.721 179 259 472 259C765 259 792 498.259 659 654C526 809.741 319 755 285 669.001C251 583.001 299 452 496 452C693 452 876.073 639.171 935 937.001`. Its initial stroke width is 0. Once the overlay gets `data-transition-ready` it is `display: none`.
+
+### 5.2 Cursor label ("View case →")
+
+A fixed element at the top-left (`z-index: 100`, no pointer events) containing a butter-yellow card 9.5 rem wide with `overflow: hidden`, scaled to 0 by default with `transition: transform .4s cubic-bezier(.65,.05,0,1)`. When its wrapper has `data-cursor-marquee-status="active"` the card scales to 1. Inside are two copies of the text "View case →" (Archivo 700 wdth 72, uppercase, 1.3 rem, padding .375em .25em, no wrap); the second sits at `left: 100%`. Both run a CSS keyframe that moves them to translateX(−100%) linearly forever, paused by default.
+
+### 5.3 Nav (fixed, z-index 50)
+
+Padding 1.25 rem top/bottom and 1.5 rem left/right, a flex row with space-between; the bar itself ignores pointer events but its children don't.
+- Left: the wordmark "Kolibrie" in Yellowtail, 3.6 rem, line-height 1, tomato, rotated −8° around its left-centre, margin-top .2 rem. It links to the top.
+- Centre, absolutely centred at top 1.25 rem: a white pill 3 rem tall, padding 0 1.25 rem, gap 1.5 rem, holding three uppercase links in Archivo 700 wdth 72 at 1.05 rem, letter-spacing −0.01em: **About** (to the team section), **Work**, **Services** (both to the work section). Each link is a column flex with an empty underline box under it (absolute, full width, top 100 %, height .5em, tomato) that the draw-underline effect fills on hover.
+- Right: a white box in the same style with gap .5 rem: a .45 rem tomato dot, then **Contact** (to the team section).
+- At 991 px and below the centre pill is hidden. At 600 px and below the nav padding is 1 rem, the logo 2.6 rem, and the Contact box 2.5 rem tall at .95 rem text with .9 rem side padding.
+- Every in-page `#` link scrolls smoothly with Lenis (`lenis.scrollTo(target, { duration: 1.4 })`; native smooth scroll under reduced motion).
+
+### 5.4 Hero (100vh, `data-cursor-cards`, threshold 300)
+
+`height: 100vh`, overflow hidden, content centred both ways.
+- **Background video**: an absolutely positioned full-bleed `<video muted loop playsinline preload="auto" aria-hidden>` with `object-fit: cover; object-position: center 50%` (on phones `6% 50%`, which keeps the olive branch in view). Its poster is the hero plate. Unless reduced motion is on, its src is the Kling video and it plays. With reduced motion the src is removed and only the poster shows. This is re-checked when the setting changes.
+- **Cursor card** (z-index 1, behind the text): a 16 rem square, centred with `translate: -50% -50%` (use the CSS `translate` property so GSAP's x/y stack on top of it), `overflow: hidden`, hidden at start. Inside is a media layer scaled to 1.2 that holds eight stacked crop boxes, of which only the one with class `on` is visible. In order: work2:1 surfer, work1:0 orange car, work2:3 soda, work1:1 pool, work2:2 scooter, work1:2 croissants, work2:0 night market, work1:3 skater.
+- **Content** (z-index 2, column flex, centred, gap 2 rem, margin-top −3 rem):
+  - The headline (h1) on two lines: "Stories that" / "get **shared**", where "shared" is the alternate serif word. Rendered in uppercase: "STORIES THAT / GET SHARED". The h1 has `data-text-reveal="chars"` and the font-weight hover (rest 700, near 200, radius 400). The span around "shared" has its own font-weight hover (rest 300, near 800, radius 400).
+  - The link "See the reel" (Playfair 500, wdth 87.5, opsz 40, 2.1 rem, letter-spacing −0.03em, line-height 1, gap .375em), linking to the work section. The text has an always-on drawn underline: its box sits at top 118 %, height .6em, tomato. Next to it is a 1em tomato square with a white down-arrow (a two-copy wrapper; on hover the copies slide down 100 % with `transform .525s cubic-bezier(.175,.885,.32,1.275)`). The arrow path in a 14×13 box: `M12.94 5.7 9.95 8 6.9 10.37l.84 1.86V0h-2.55v12.23l.85-1.86L3 8 0 5.7V9.05l6.47 4.95 6.47-4.95z`.
+- **Client marquee**: absolutely positioned at bottom 1.5 rem, full width, z-index 2. One collection of eight tomato abstract icon marks drawn as inline SVG (made-up logos, not real brands): a six-spoke asterisk of round-capped strokes; two capsule "D" shapes side by side; three wavy lines; four diamonds in a diamond pattern; a half sun over three bars; two arches; a four-point sparkle star; a circle with a cross inside. Each sits in a 9×7 rem box with 2.5 rem side margins, with the icon at 60 %. Phones: 5.5×5 rem boxes with 1 rem margins. Settings: direction left, speed 30, scroll speed 10, duplicate 2 (behaviour in section 6).
+- Phones (≤600 px): content gap 1.4 rem, margin-top 5 rem, side padding 1 rem, link 1.6 rem. The cursor card is always visible as a static 7.5 rem card at top 13 %, centred horizontally, rotated −5°, showing the first photo.
+
+### 5.5 "Latest drops" (two columns, pinned)
+
+The section has `data-featured-stack` with scroll factor 1.2. Inside, a pin element 100vh tall uses a two-column grid (38fr / 62fr, gap 2 rem, padding 0 3 rem 0 5 rem, items centred vertically, overflow hidden).
+- **Left column** (column flex, gap 1.5 rem, centred vertically; one scroll-reveal group):
+  - Eyebrow S, max-width 26 rem: "Made to be watched twice. A handful of what left our edit desk lately." (line reveal)
+  - Section headline: "Latest" + alternate serif "drops" (uppercase "LATEST DROPS", wrapping to two lines in the column). Char reveal, plus the font-weight hover (heavy word rest 700 → near 200, serif word rest 300 → near 800, radius 400).
+  - Nothing else: no list and no button.
+- **Right column (stage)**: `position: relative; height: 100%; perspective: 1400px`. Inside is a full-height stack root (`transform-style: preserve-3d`) with five slides, each `position: absolute; aspect-ratio: 1.75; width: min(80vh, 52vw); left: 50%; top: calc(50% - 5vh); translate: -50% -50%`. Each slide is a link card: a solid colour frame with padding 1.75vh, a crop box filling it, a bottom gradient overlay inset 1.75vh (`linear-gradient(#0000 55%, #0006)`), and a centred title at bottom 2.4em in Archivo 800 wdth 72, uppercase, 7.5vh, line-height .8, letter-spacing −0.02em, cream, with a soft text-shadow `0 .05em .3em rgba(0,0,0,.25)`. Every card carries `data-cursor-marquee-text="View case →"`. Front to back:
+
+| # | Title | Frame colour | Photo |
+|---|---|---|---|
+| 1 | SQUEEZE THE SUN | tomato | work1:0 |
+| 2 | DEEP END DAYS | sky | work1:1 |
+| 3 | FLAKE & BAKE | butter | work1:2 |
+| 4 | CURB APPEAL | sage | work1:3 |
+| 5 | NIGHT BITES | pink | work2:0 |
+
+- **Badge**: absolute at bottom-right of the stage (right 1 rem, bottom 1 rem), 9×9 rem, z-index 5. An SVG (viewBox 200×200) with a tomato circle r 98; around it, on a circle path of radius 70, the text "SCROLL · SAVE · SHARE · REPEAT ·" in Archivo 800 wdth 80, 24 px, cream, stretched to `textLength 436` with `lengthAdjust="spacing"`; in the middle, a cream outline sun (a circle r 17 plus eight round-capped rays, stroke 5).
+- **≤991 px**: no pinning. Single column, height auto, padding 6 rem 1.5 rem 4 rem, gap 3 rem. The cards become a vertical list (relative position, full width, gap 1.5 rem), frame padding 1 rem, title 3.4 rem at bottom 1.6em (2 rem on phones), and the badge is hidden.
+
+### 5.6 "Meet the flock" (tall, sticky title, dark theme)
+
+The section is 340vh tall (260vh at 991 px and below) and has `data-page-theme="dark"`.
+- **Sticky title** (`position: sticky; top: 0; height: 100vh`, content centred, z-index 1). A column flex with gap 1.4 rem, centred text, as one scroll-reveal group:
+  - A stamp sticker (absolute, 10 rem wide, left −3 rem, top −8 rem, rotated −10°): an SVG ellipse (rx 104, ry 58) with a cream fill and a 10-unit tomato stroke, with "Kolibrie" in Yellowtail 54 px tomato rotated −8° inside. It has the momentum hover.
+  - Eyebrow M: "The people behind the frames" (line reveal).
+  - Headline at 7 rem: serif "Meet", heavy "the", serif "flock", shown as "MEET THE FLOCK" with only "THE" heavy. Char reveal, plus the font-weight hover (heavy rest 700 → 200, serif words rest 300 → 800, radius 400).
+  - Paragraph, max-width 26 rem: "Twelve makers, one group chat. We shoot, cut and animate before the coffee goes cold."
+- **Photo layer** (absolute over the whole section, z-index 2, no pointer events except on the photos): twelve absolutely placed photo cards. Each has a 4:5 crop with a warm placeholder background `#e9dcc6`, a rotation, and a parallax speed. Team members get a name sticker: Titan One 3.4 rem, tomato fill with a .32 rem cream stroke (`-webkit-text-stroke` with `paint-order: stroke fill`), centred at bottom −0.9 rem, rotated by its own angle. Behind-the-scenes shots get a caption tag instead: a cream box at bottom-left .7 rem, Archivo 700 wdth 72, uppercase, .9 rem, padding .25 .5 rem.
+
+| Side | Offset | Top | Width | Rotate | Speed | Photo | Label |
+|---|---|---|---|---|---|---|---|
+| left | 2.5vw | 3 % | 14 rem | −4° | 1 | team1:0 | Noor (−7°) |
+| left | 21vw | 19 % | 11 rem | 3° | 0.6 | bts:0 | ON SET |
+| left | 3vw | 33 % | 13 rem | 5° | 1.3 | team1:1 | Sem (4°) |
+| left | 23vw | 49 % | 13.5 rem | −3° | 0.8 | team2:3 | Mila (−5°) |
+| left | 2vw | 64 % | 11.5 rem | −6° | 1.15 | bts:2 | DINNER, IN 9:16 |
+| left | 20vw | 79 % | 14 rem | 4° | 0.7 | team1:2 | Daan (6°) |
+| right | 3vw | 2 % | 13.5 rem | 4° | 0.75 | team2:0 | Lotte (5°) |
+| right | 22vw | 17 % | 11 rem | −5° | 1.25 | bts:1 | TAKE ONE |
+| right | 2.5vw | 32 % | 14 rem | −3° | 0.9 | team2:1 | Jules (−6°) |
+| right | 23vw | 48 % | 13 rem | 5° | 1.4 | team1:3 | Yara (4°) |
+| right | 3vw | 63 % | 11.5 rem | 6° | 0.65 | bts:3 | GOLDEN HOUR |
+| right | 20vw | 78 % | 14 rem | −4° | 1.05 | team2:2 | Kenji (−4°) |
+
+The photos form two staggered columns per side: an outer one at the edge and an inner one that slides across the ends of the centred title as it rises. The photo layer (z-index 2) is always above the sticky title (z-index 1), so the title text sits behind the photos as they pass over it.
+- **Phones (≤600 px)**: the photos stay above the title; every photo is 8 rem wide, the odd ones pinned to −1 rem from their edge and the even ones at 4 rem from it, so they pass over the title; and only one photo sits at any height: their tops are overridden so they alternate left and right down the section (left photos 1–6 at 1, 17, 33, 49, 65, 81 %; right photos 1–6 at 9, 25, 41, 57, 73, 89 %); name stickers are 1.9 rem with a .22 rem stroke; caption tags are hidden. The stamp is 6 rem at left 0, top −5 rem, and the title gets side padding 1.5 rem.
+- **Dark theme**: while this section is active, `html[data-theme="dark"]` sets the page background to night `#141110` (the body fades over .7 s with `cubic-bezier(.65,.05,0,1)`) and the section's text to cream over the same .7 s. Photos, stickers, nav boxes and the logo keep their colours.
+
+## 6. Motion and interactions (all exact)
+
+### 6.1 Smooth scroll
+Lenis with `{ lerp: 0.165, wheelMultiplier: 1.25 }`, driven by the GSAP ticker (`lenis.raf(time * 1000)`), with `lenis.on("scroll", ScrollTrigger.update)` and `gsap.ticker.lagSmoothing(0)`. Lenis is off under reduced motion.
+
+### 6.2 Load sequence
+Start when `document.fonts.ready` resolves, or after 1.5 s, whichever comes first. Set `html[data-page-ready]`. Then run one timeline:
+
+| Time | What happens |
+|---|---|
+| 0 s | main `autoAlpha: 0`; the wipe path is set to `drawSVG: "0% 100%"` and `strokeWidth: "30%"`, so the thick tomato scribble covers the screen |
+| 0.4 s ("reveal" label) | main becomes visible; the text reveal starts with a base delay of 0.6 s; page init runs (all scroll and hover systems); the path tweens to `drawSVG: "100% 100%"`, `strokeWidth: "5%"` over 1.25 s, `power1.inOut`, which unwinds the scribble off the screen; when it finishes, the overlay gets `data-transition-ready` and is hidden |
+| ~1.3 s after init | the hero link's always-on underline draws in (0.6 s) |
+
+Under reduced motion: no wipe, no Lenis; main shows instantly, reveals are skipped, and init still runs.
+
+### 6.3 Text reveal on load (`data-text-reveal`)
+SplitText with `type: "chars,words,lines"` for chars mode or `"lines,words"` for lines mode, `linesClass: "line"`, `charsClass: "char"`, `mask: "lines"`, and `autoSplit` off whenever the element has the font-weight hover (so the hover keeps the same char nodes). Tween chars (or lines) from `yPercent: 135` to 0, duration 1, `expo.out`. Chars stagger `0.07 × 0.25 = 0.0175 s` each from the start; lines stagger 0.07 s. Inside a `data-text-reveal-group`, each later element adds 0.12 s. When done, dispatch a `reveal:done` event.
+
+### 6.4 Scroll reveal (`data-scroll-reveal`)
+Same split settings and the same tween (`yPercent 135 → 0`, 1 s, `expo.out`, stagger 0.07, or 0.0175 for chars). Mode `"element"` is a plain `y: 24, autoAlpha: 0 → 0, 1` over 0.8 s `expo.out`. Elements inside a `data-scroll-reveal-group` go into one timeline triggered once at `"top 85%"` of the group, 0.12 s apart. As above, `autoSplit` is off when the element has the font-weight hover.
+
+### 6.5 Draw underline (`data-draw-line`)
+Six hand-drawn stroke variants (viewBox 310×40, stroke width 10, round caps, `currentColor`, `preserveAspectRatio="none"`), cycled in order from a random start:
+1. `M5 20.9999C26.7762 16.2245 49.5532 11.5572 71.7979 14.6666C84.9553 16.5057 97.0392 21.8432 109.987 24.3888C116.413 25.6523 123.012 25.5143 129.042 22.6388C135.981 19.3303 142.586 15.1422 150.092 13.3333C156.799 11.7168 161.702 14.6225 167.887 16.8333C181.562 21.7212 194.975 22.6234 209.252 21.3888C224.678 20.0548 239.912 17.991 255.42 18.3055C272.027 18.6422 288.409 18.867 305 17.9999`
+2. `M5 24.2592C26.233 20.2879 47.7083 16.9968 69.135 13.8421C98.0469 9.5853 128.407 4.02322 158.059 5.14674C172.583 5.69708 187.686 8.66104 201.598 11.9696C207.232 13.3093 215.437 14.9471 220.137 18.3619C224.401 21.4596 220.737 25.6575 217.184 27.6168C208.309 32.5097 197.199 34.281 186.698 34.8486C183.159 35.0399 147.197 36.2657 155.105 26.5837C158.11 22.9053 162.993 20.6229 167.764 18.7924C178.386 14.7164 190.115 12.1115 201.624 10.3984C218.367 7.90626 235.528 7.06127 252.521 7.49276C258.455 7.64343 264.389 7.92791 270.295 8.41825C280.321 9.25056 296 10.8932 305 13.0242`
+3. `M5 29.5014C9.61174 24.4515 12.9521 17.9873 20.9532 17.5292C23.7742 17.3676 27.0987 17.7897 29.6575 19.0014C33.2644 20.7093 35.6481 24.0004 39.4178 25.5014C48.3911 29.0744 55.7503 25.7731 63.3048 21.0292C67.9902 18.0869 73.7668 16.1366 79.3721 17.8903C85.1682 19.7036 88.2173 26.2464 94.4121 27.2514C102.584 28.5771 107.023 25.5064 113.276 20.6125C119.927 15.4067 128.83 12.3333 137.249 15.0014C141.418 16.3225 143.116 18.7528 146.581 21.0014C149.621 22.9736 152.78 23.6197 156.284 24.2514C165.142 25.8479 172.315 17.5185 179.144 13.5014C184.459 10.3746 191.785 8.74853 195.868 14.5292C199.252 19.3205 205.597 22.9057 211.621 22.5014C215.553 22.2374 220.183 17.8356 222.979 15.5569C225.4 13.5845 227.457 11.1105 230.742 10.5292C232.718 10.1794 234.784 12.9691 236.164 14.0014C238.543 15.7801 240.717 18.4775 243.356 19.8903C249.488 23.1729 255.706 21.2551 261.079 18.0014C266.571 14.6754 270.439 11.5202 277.146 13.6125C280.725 14.7289 283.221 17.209 286.393 19.0014C292.321 22.3517 298.255 22.5014 305 22.5014`
+4. `M17.0039 32.6826C32.2307 32.8412 47.4552 32.8277 62.676 32.8118C67.3044 32.807 96.546 33.0555 104.728 32.0775C113.615 31.0152 104.516 28.3028 102.022 27.2826C89.9573 22.3465 77.3751 19.0254 65.0451 15.0552C57.8987 12.7542 37.2813 8.49399 44.2314 6.10216C50.9667 3.78422 64.2873 5.81914 70.4249 5.96641C105.866 6.81677 141.306 7.58809 176.75 8.59886C217.874 9.77162 258.906 11.0553 300 14.4892`
+5. `M4.99805 20.9998C65.6267 17.4649 126.268 13.845 187.208 12.8887C226.483 12.2723 265.751 13.2796 304.998 13.9998`
+6. `M5 29.8857C52.3147 26.9322 99.4329 21.6611 146.503 17.1765C151.753 16.6763 157.115 15.9505 162.415 15.6551C163.28 15.6069 165.074 15.4123 164.383 16.4275C161.704 20.3627 157.134 23.7551 153.95 27.4983C153.209 28.3702 148.194 33.4751 150.669 34.6605C153.638 36.0819 163.621 32.6063 165.039 32.2029C178.55 28.3608 191.49 23.5968 204.869 19.5404C231.903 11.3436 259.347 5.83254 288.793 5.12258C294.094 4.99476 299.722 4.82265 305 5.45025`
+
+On mouseenter, insert the next variant, set `drawSVG: "0%"` and tween to `"100%"` over 0.5 s `power2.inOut`. On mouseleave (after any running draw finishes), tween to `drawSVG: "100% 100%"` over 0.5 s `power2.inOut`, then remove it. Links marked "always" draw once (0.6 s) and never erase.
+
+### 6.6 Font weight follows the cursor (`data-font-weight-hover`)
+Used on all three section headlines. Off on touch devices (`hover: none` or `pointer: coarse`) and under reduced motion. Take each top-level marked element; reuse the chars from its reveal split (wait for `reveal:done` on load-revealed headings). Otherwise split into chars and words with autoSplit off. For each char, read rest / near / radius from the nearest marked ancestor, set a `--wght` custom property to rest, and rewrite its `font-variation-settings` so `'wght' var(--wght)` replaces the existing wght axis while the other axes (wdth, opsz) are kept. Store each char's page-space centre. On every GSAP tick: distance d from the pointer's page position; factor f = d ≥ radius ? 0 : 1 − d / radius; target = clamp(rest + (near − rest) × f, between rest and near). If it changed by at least 1, tween `--wght` with a `gsap.quickTo(char, "--wght", { duration: 0.4, ease: "power2.out" })`. Re-measure every char's centre on resize and on every scroll event (the work and team headlines are pinned or sticky, so their page position changes as you scroll), and shift the stored pointer Y by the scroll delta so it stays in page space.
+
+### 6.7 Hero cursor card (desktop ≥992 px with a fine hover pointer only)
+quickTo x / y / rotation on the card: 1 s `power4`. quickTo xPercent (0.6 s `power2`) and yPercent (0.7 s `power2`) on the inner media layer. The first photo is `on` and the card starts at `autoAlpha 0`. On mousemove over the hero: if the pointer is over a link or button, fade the card out (0.25 s `power2.out`) and stop; otherwise fade it back in. On the first move, place the card instantly at x = clientX − innerWidth/2 and y = clientY − innerHeight/2 − heroTop, then fade it in (0.3 s). Every move: dx = (x − lastX)/2 and dy = (y − lastY)/2; rotation = (x − lastX)/4; card x / y follow the pointer by the same formula; the media layer gets xPercent −clamp(−8, 8, dx) and yPercent −clamp(−8, 8, dy), a small counter-drift. Add |dx| + |dy| to a travel counter; when it passes 300, reset it and switch `on` to the next photo in order. 66 ms after the last move, ease rotation and drift back to 0. On mouseleave: reset everything and fade out (0.3 s).
+
+### 6.8 Client marquee that flips with scroll direction
+Loop duration = speed (30) × (collection width / viewport width) × f, where f is 1 on desktop, 0.5 under 991 px and 0.25 under 479 px. Give the scroll wrapper margin-left −10 % and width 120 % (scroll speed 10), and append two clones of the collection. Tween all collections `xPercent: -100`, repeat −1, linear, start at total progress 0.5, after setting them to xPercent −100 (direction left = −1). A ScrollTrigger over the marquee flips `timeScale` to −direction when scrolling down and +direction when scrolling up. A second scrubbed trigger (scrub 0, from top-of-marquee-at-viewport-bottom to bottom-at-top) moves the wrapper from x +10vw to −10vw.
+
+### 6.9 "Latest drops" 3D stack (desktop ≥992 px)
+Constants: depth 120, offset 40, tiltX 6, tiltY 10, segment duration 1, badge spin 180. Set each slide b: `z: -b × 120, y: -b × 40, zIndex: count − b, autoAlpha 1`. In a paused timeline, for every slide except the last, at time b: move it `y: "+=" + innerHeight × 0.9` (`power2.in`, duration 1) and fade it to autoAlpha 0 (linear, 0.25) starting at b + 0.7; at the same time, move every slide behind it forward one step to `z: -C × 120, y: -C × 40` (C = its new index, linear, duration 1). The badge rotates 0 → 180° linearly across the whole timeline. Total duration = count − 1 (4). ScrollTrigger: trigger the section, start "top top", end `+= innerHeight × 1.2 × (count − 1)`, pin the 100vh pin element with pin spacing, scrub 0.3, refreshPriority 1, invalidateOnRefresh; onUpdate sets the timeline progress to the trigger progress. Mouse tilt (not under reduced motion): quickTo rotationX and rotationY on the stack root (0.6 s `power3`); on mousemove over the pin, rotationX = −((y − top)/height − 0.5) × 6 and rotationY = ((x − left)/width − 0.5) × 10; mouseleave eases both to 0.
+
+### 6.10 "View case →" cursor label (fine hover pointer only)
+quickTo x / y on the label wrapper (0.4 s `power3`). It snaps to the pointer on the first move. On every pointermove and scroll, check `elementFromPoint` for the nearest `[data-cursor-marquee-text]`. On entering one, copy its text into both spans, set the keyframe duration to text length / 5 seconds, run it, and set the status to active (the card scales in). On leaving, set it to not-active (the card scales out) and pause the scroll 0.4 s later.
+
+### 6.11 Team photo parallax
+gsap.matchMedia with desktop (≥992), tablet (480–991), mobile (≤479) and reduced motion (none). The distance is 320 × k, where k is 1 on desktop, 0.5 on tablet and 0.3 on mobile. Each photo tweens from `y: distance × speed` to `y: −distance × speed`, linear, scrubbed (scrub true) over the section, start `"clamp(top bottom)"`, end `"clamp(bottom top)"`, invalidateOnRefresh, refreshPriority −1. Every photo rises as you scroll down, each at its own speed from the table, which gives the layered depth.
+
+### 6.12 Momentum hover (InertiaPlugin, fine hover pointer, no reduced motion)
+On the team section: track the pointer velocity per animation frame (vx, vy = this frame's delta). When the pointer enters a photo (or the stamp), compute the offset from the target's centre (F, R), torque = (F × vy − R × vx) / hypot(F, R), and run `gsap.to(target, { inertia: { x: { velocity: clamp(±1080, vx × 30), end: 0 }, y: { velocity: clamp(±1080, vy × 30), end: 0 }, rotation: { velocity: clamp(±60, torque × 20), end: 0 }, resistance: 200 } })`. The photo gets flicked in the direction of the swipe and springs back.
+
+### 6.13 Page theme switch
+A ScrollTrigger on every `[data-page-theme]` element: start "top 55%", end "bottom 45%", refreshPriority −1. While active, set `html[data-theme]` to the element's value ("dark"); otherwise remove it. The background and text colours fade through the CSS transitions in section 5.6, and scrolling back up returns the cream page.
+
+## 7. Reduced motion
+`prefers-reduced-motion: reduce` gives: no wipe, no Lenis, no reveals (all text visible), no font-weight hover, no momentum hover, no marquee movement, no stack tilt, no team parallax, and the hero shows the still poster. The hero cursor card, the "View case →" label and the pinned card stack (its drop-and-advance steps and badge spin) still work, because they are tied to the pointer or scroll position rather than to ambient motion. The team section becomes auto height: the title sits normally with 8 rem top and 4 rem bottom padding, and the twelve photos flow in a responsive grid (`repeat(auto-fill, minmax(14rem, 1fr))`, gap 2 rem, padding 2 rem).
+
+## 8. Acceptance checklist
+- At 1440×900: the scribble wipe unwinds and "STORIES THAT / GET SHARED" rises in letter by letter, with the underline drawn under "See the reel".
+- Moving the mouse in the hero shows a 16 rem photo card trailing behind the headline. It tilts with the movement and switches photo about every 600 px of movement, and it hides over the link.
+- Near any of the three headlines, the heavy letters thin out and the serif letters thicken within 400 px of the pointer.
+- The work section pins for 4.8 screen heights. The tomato card drops away and the sky card moves forward, and so on to "Night Bites". The badge turns half a circle. The stack tilts toward the mouse and shows the yellow "View case →" label over the cards. The front card sits level with the left copy.
+- The team section turns the page near-black with cream text. "MEET THE FLOCK" stays centred while twelve photos rise past at different speeds on both sides, sliding over the title text, and a fast swipe flicks a photo. Scrolling back up returns the cream background.
+- Phone (390 px): a static tilted photo card above the headline, a stacked card list, and small photos rising over the team title. No horizontal scroll.
