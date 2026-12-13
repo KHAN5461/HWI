@@ -1,26 +1,69 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDown } from 'lucide-react';
+import {
+  ArrowDown,
+  Award,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  ChevronRight,
+  Cloud,
+  Code2,
+  Command,
+  Compass,
+  Cpu,
+  FileCheck2,
+  Flame,
+  GitFork,
+  Handshake,
+  Layers,
+  Palette,
+  Presentation,
+  Rocket,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  Trophy,
+  Users,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import { PAGE_HERO_CONFIGS, type SubPageId } from '../data/pageThemes';
 import {
   computeFolderParallax,
   shouldConvertHeaderToTabs,
 } from '../utils/folderParallax';
+import { SUBPAGE_ROUTES } from '../utils/subpageNavigation';
 import { VELA_SLIDES, computeVelaFrame } from '../utils/velaClock';
+import { SubpageRouteFooter } from './SubpageRouteFooter';
 
 interface VelaHeroProps {
   activePage: SubPageId;
   onNavigate: (page: string) => void;
   onOpenJoin: () => void;
   onOpenSponsor: () => void;
+  onOpenCommandPalette?: () => void;
   onStripTopChange?: (stripTopPx: number, isTabsMode: boolean) => void;
   children?: ReactNode;
 }
+
+const PAGE_SLIDE_ICONS: Record<
+  SubPageId,
+  readonly [LucideIcon, LucideIcon, LucideIcon, LucideIcon]
+> = {
+  events: [Flame, Zap, Terminal, Rocket],
+  guilds: [Cpu, Sparkles, Palette, Cloud],
+  resources: [GitFork, BookOpen, Code2, Presentation],
+  team: [Compass, Users, Layers, Calendar],
+  verify: [ShieldCheck, FileCheck2, Award, CheckCircle2],
+  partners: [Handshake, Users, Trophy, Rocket],
+};
 
 export function VelaHero({
   activePage,
   onNavigate,
   onOpenJoin,
   onOpenSponsor,
+  onOpenCommandPalette,
   onStripTopChange,
   children,
 }: VelaHeroProps) {
@@ -40,8 +83,12 @@ export function VelaHero({
   const [isTabsMode, setIsTabsMode] = useState(false);
 
   const config = PAGE_HERO_CONFIGS[activePage];
+  const slideIcons = PAGE_SLIDE_ICONS[activePage];
+  const routeMeta =
+    SUBPAGE_ROUTES.find((r) => r.id === activePage) ?? SUBPAGE_ROUTES[0];
+  const notchLabel = config.scrollHintLabel.replace(/^↓\s*/, '');
 
-  // Single Web Animation clock for cycling words + ambient pastel layers
+  // Single Web Animation clock for cycling words + ambient editorial layers
   useEffect(() => {
     const clockHost = heroRef.current;
     if (!clockHost) return;
@@ -234,7 +281,9 @@ export function VelaHero({
   }, [activePage, onStripTopChange]);
 
   const scrollToContent = () => {
-    const target = document.getElementById('subpage-content');
+    const target =
+      document.getElementById('subpage-sheet-intro') ??
+      document.getElementById('subpage-content');
     if (target) {
       target.scrollIntoView({ behavior: 'smooth' });
     }
@@ -300,54 +349,56 @@ export function VelaHero({
           </div>
 
           <div className="vela-panel-content" ref={panelContentRef}>
-            <p className="vela-eyebrow">{config.eyebrow}</p>
+            <p className="vela-eyebrow">
+              <span
+                className="font-mono font-semibold text-[#be123c] mr-2"
+                style={{ fontVariantNumeric: 'tabular-nums slashed-zero' }}
+              >
+                {routeMeta.num}
+              </span>
+              {config.eyebrow}
+            </p>
 
-            {/* Headline */}
+            {/* Headline with bespoke Lucide SVG badge */}
             <div className="vela-headline-wrap">
               <h1 className="vela-h1">
                 <span className="vela-slot" aria-live="polite">
                   <span className="vela-slot-spacer" aria-hidden="true">
                     {config.words[0]}
                   </span>
-                  {VELA_SLIDES.map((slide, idx) => (
-                    <span
-                      key={slide.id}
-                      ref={(el) => {
-                        slideRefs.current[idx] = el;
-                      }}
-                      className="vela-slide"
-                      aria-hidden={idx !== 0}
-                    >
+                  {VELA_SLIDES.map((slide, idx) => {
+                    const SlideIcon = slideIcons[idx];
+                    return (
                       <span
+                        key={slide.id}
                         ref={(el) => {
-                          iconWrapRefs.current[idx] = el;
+                          slideRefs.current[idx] = el;
                         }}
-                        className="vela-icon-wrap"
-                        style={
-                          {
-                            '--tint': slide.tint,
-                            '--icon-url': `url("${slide.iconUrl}")`,
-                          } as CSSProperties
-                        }
+                        className="vela-slide"
+                        aria-hidden={idx !== 0}
                       >
-                        <img
-                          src={slide.iconUrl}
-                          alt=""
+                        <span
+                          ref={(el) => {
+                            iconWrapRefs.current[idx] = el;
+                          }}
+                          className="vela-icon-wrap"
                           aria-hidden="true"
-                          className="vela-icon-img"
-                        />
-                        <span className="vela-icon-tint" aria-hidden="true" />
+                        >
+                          <span className="vela-icon-badge">
+                            <SlideIcon className="vela-icon-svg" strokeWidth={1.75} />
+                          </span>
+                        </span>
+                        <span
+                          ref={(el) => {
+                            wordTextRefs.current[idx] = el;
+                          }}
+                          className="vela-word"
+                        >
+                          {config.words[idx]}
+                        </span>
                       </span>
-                      <span
-                        ref={(el) => {
-                          wordTextRefs.current[idx] = el;
-                        }}
-                        className="vela-word"
-                      >
-                        {config.words[idx]}
-                      </span>
-                    </span>
-                  ))}
+                    );
+                  })}
                 </span>
                 <span className="vela-static-line">{config.staticLine}</span>
               </h1>
@@ -405,9 +456,160 @@ export function VelaHero({
               fill={config.sheetBg}
             />
           </svg>
+
+          <button
+            type="button"
+            data-testid="vela-notch-cta"
+            onClick={scrollToContent}
+            className={`vela-notch-cta ${isTabsMode ? 'is-hidden' : ''}`}
+            aria-label={notchLabel}
+          >
+            <span>{notchLabel}</span>
+            <ArrowDown size={14} className="vela-notch-arrow" aria-hidden="true" />
+          </button>
         </div>
 
+        {/* Editorial Sub-Page Sheet Intro: Breadcrumb + 2-Line Lead + 3-Col Tabular Stats */}
+        <header
+          id="subpage-sheet-intro"
+          data-testid="subpage-sheet-intro"
+          className={`border-b ${
+            config.sheetDark ? 'border-white/10' : 'border-[#2b0912]/10'
+          }`}
+        >
+          <div className="max-w-[1240px] mx-auto px-5 sm:px-9 pt-7 sm:pt-9 pb-8 sm:pb-10">
+            {/* Breadcrumb & Folio Bar */}
+            <div
+              className={`flex items-center justify-between gap-4 pb-5 mb-6 sm:mb-7 border-b ${
+                config.sheetDark ? 'border-white/10' : 'border-[#2b0912]/10'
+              }`}
+            >
+              <nav
+                aria-label="Breadcrumb"
+                className="flex items-center gap-1.5 text-[12.5px] sm:text-[13px] min-w-0"
+              >
+                <a
+                  href="#home"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('home');
+                  }}
+                  className={`font-medium transition-colors ${
+                    config.sheetDark
+                      ? 'text-white/60 hover:text-white'
+                      : 'text-[#523940] hover:text-[#140d0f]'
+                  }`}
+                >
+                  Home
+                </a>
+                <ChevronRight
+                  size={13}
+                  className={config.sheetDark ? 'text-white/35' : 'text-[#523940]/45'}
+                  aria-hidden="true"
+                />
+                <span
+                  className={`font-mono text-[11.5px] font-semibold ${
+                    config.sheetDark ? 'text-[#fb7185]' : 'text-[#be123c]'
+                  }`}
+                  style={{ fontVariantNumeric: 'tabular-nums slashed-zero' }}
+                >
+                  {routeMeta.num}
+                </span>
+                <span
+                  aria-current="page"
+                  className="font-semibold truncate"
+                >
+                  {routeMeta.label}
+                </span>
+              </nav>
+
+              <div className="flex items-center gap-3 shrink-0">
+                <span
+                  className={`text-[11.5px] font-mono font-semibold uppercase tracking-[0.12em] ${
+                    config.sheetDark ? 'text-white/48' : 'text-[#523940]/70'
+                  }`}
+                  style={{ fontVariantNumeric: 'tabular-nums slashed-zero' }}
+                >
+                  {routeMeta.num} / 06
+                </span>
+
+                {onOpenCommandPalette && (
+                  <button
+                    type="button"
+                    onClick={onOpenCommandPalette}
+                    className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] border text-[12px] font-medium whitespace-nowrap cursor-pointer transition-colors duration-150 ${
+                      config.sheetDark
+                        ? 'border-white/14 bg-white/[0.04] text-white/75 hover:bg-white/[0.1] hover:text-white'
+                        : 'border-[#2b0912]/14 bg-white/75 text-[#523940] hover:bg-white hover:text-[#140d0f]'
+                    }`}
+                  >
+                    <Command size={12} className="text-[#be123c]" aria-hidden="true" />
+                    <span>Jump</span>
+                    <kbd className="font-mono text-[11px] opacity-65">⌘K</kbd>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* 2-Column Editorial Lead & 3-Stat Folio Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
+              <div className="lg:col-span-5">
+                <p className="text-[28px] sm:text-[34px] font-normal tracking-[-0.03em] leading-[1.06]">
+                  {config.stripLeadLine1}
+                  <br />
+                  <span
+                    className={
+                      config.sheetDark ? 'text-[#fb7185]' : 'text-[#be123c]'
+                    }
+                  >
+                    {config.stripLeadLine2}
+                  </span>
+                </p>
+              </div>
+
+              <dl
+                className={`lg:col-span-7 grid grid-cols-3 gap-4 sm:gap-6 pt-5 lg:pt-0 border-t lg:border-t-0 ${
+                  config.sheetDark ? 'border-white/10' : 'border-[#2b0912]/10'
+                }`}
+              >
+                {config.stats.map((stat, idx) => (
+                  <div
+                    key={stat.label}
+                    className={`flex flex-col ${
+                      idx > 0
+                        ? `pl-4 sm:pl-6 border-l ${
+                            config.sheetDark ? 'border-white/10' : 'border-[#2b0912]/10'
+                          }`
+                        : ''
+                    }`}
+                  >
+                    <dt
+                      className={`text-[12px] sm:text-[13px] leading-snug order-2 mt-1.5 ${
+                        config.sheetDark ? 'text-white/58' : 'text-[#523940]'
+                      }`}
+                    >
+                      {stat.label}
+                    </dt>
+                    <dd
+                      className="order-1 text-[22px] sm:text-[28px] font-medium tracking-[-0.025em] leading-none"
+                      style={{ fontVariantNumeric: 'tabular-nums slashed-zero' }}
+                    >
+                      {stat.num}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </header>
+
         {children}
+
+        <SubpageRouteFooter
+          activePage={activePage}
+          onNavigate={onNavigate}
+          onOpenCommandPalette={onOpenCommandPalette}
+        />
       </div>
     </section>
   );

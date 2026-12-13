@@ -5,6 +5,12 @@ import flagshipHackathonImg from '../assets/images/hwi_flagship_hackathon_179710
 import neuralAiLabImg from '../assets/images/hwi_neural_ai_lab_1797100256797.jpg';
 import webOrientationImg from '../assets/images/hwi_web_orientation_1797100256447.jpg';
 import weekendBuildathonImg from '../assets/images/hwi_weekend_buildathon_1797100255268.jpg';
+import leadDanishImg from '../assets/images/lead_danish_khan_1797189278087.jpg';
+import leadNaseemImg from '../assets/images/lead_naseem_choudhary_1797189279359.jpg';
+import leadFaizanImg from '../assets/images/lead_faizan_khan_1797189280398.jpg';
+import leadRiyazImg from '../assets/images/lead_riyaz_khan_1797189280619.jpg';
+import leadKhwajaImg from '../assets/images/lead_khwaja_habiburrahman_1797189281057.jpg';
+import leadAyanImg from '../assets/images/lead_mohd_ayan_ansari_1797189281556.jpg';
 
 export interface EventVisualMeta {
   image: string;
@@ -132,38 +138,55 @@ export const CAMPUS_BTS_FRAMES: readonly CampusBtsFrame[] = [
   },
 ];
 
-export const LEAD_CARD_ACCENTS: Record<
-  string,
-  { surface: string; accent: string; credentialId: string }
-> = {
+export interface LeadVisualAccent {
+  surface: string;
+  accent: string;
+  credentialId: string;
+  portrait: string;
+  portraitAlt: string;
+}
+
+export const LEAD_CARD_ACCENTS: Record<string, LeadVisualAccent> = {
   'danish-khan': {
     surface: 'linear-gradient(155deg, #1b0a0f 0%, #3a0d1c 62%, #11070a 100%)',
     accent: '#fb7185',
     credentialId: 'HWI-AIKTC-2026-001',
+    portrait: leadDanishImg,
+    portraitAlt: 'Editorial portrait of Danish Khan, Club President at HWI x AIKTC',
   },
   'naseem-choudhary': {
     surface: 'linear-gradient(155deg, #0d1624 0%, #1c3556 62%, #090e16 100%)',
     accent: '#93c5fd',
     credentialId: 'HWI-AIKTC-2026-002',
+    portrait: leadNaseemImg,
+    portraitAlt: 'Editorial portrait of Naseem Choudhary, Tech Lead of Tech Pirates guild',
   },
   'faizan-khan': {
     surface: 'linear-gradient(155deg, #21120c 0%, #5c2714 62%, #120907 100%)',
     accent: '#fdba74',
     credentialId: 'HWI-AIKTC-2026-003',
+    portrait: leadFaizanImg,
+    portraitAlt: 'Editorial portrait of Faizan Khan, Media and Marketing Lead at HWI x AIKTC',
   },
   'riyaz-khan': {
     surface: 'linear-gradient(155deg, #1b0f21 0%, #4c1d4f 62%, #100814 100%)',
     accent: '#f0abfc',
     credentialId: 'HWI-AIKTC-2026-004',
+    portrait: leadRiyazImg,
+    portraitAlt: 'Editorial portrait of Riyaz Khan, Design Team Lead at HWI x AIKTC',
   },
   'khwaja-habiburrahman': {
     surface: 'linear-gradient(155deg, #0c1d18 0%, #1d4d3e 62%, #07110e 100%)',
     accent: '#6ee7b7',
     credentialId: 'HWI-AIKTC-2026-005',
+    portrait: leadKhwajaImg,
+    portraitAlt: 'Editorial portrait of Khwaja Habiburrahman, Event Management Team Lead at HWI x AIKTC',
   },
   'mohd-ayan-ansari': {
     surface: 'linear-gradient(155deg, #1f190d 0%, #574118 62%, #110d07 100%)',
     accent: '#fcd34d',
     credentialId: 'HWI-AIKTC-2026-006',
+    portrait: leadAyanImg,
+    portraitAlt: 'Editorial portrait of Mohd Ayan Ansari, Sponsorship and PR Lead at HWI x AIKTC',
   },
 };

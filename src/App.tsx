@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ChapterVisionSection } from './components/ChapterVisionSection';
+import { CommandPalette } from './components/CommandPalette';
 import { CtaFaqFooter } from './components/CtaFaqFooter';
 import { DemoButton } from './components/DemoButton';
 import { DemoModal, type ModalContext } from './components/DemoModal';
@@ -13,6 +14,7 @@ import { SubPageContent } from './components/SubPageContent';
 import { VelaHero } from './components/VelaHero';
 import { CHAPTER_DATA } from './data/chapterData';
 import { PAGE_HERO_CONFIGS, type SubPageId } from './data/pageThemes';
+import { isDarkSubpageSheet } from './utils/subpageNavigation';
 import {
   BOWL_HEIGHT,
   BOWL_INTRO_START,
@@ -113,6 +115,7 @@ export default function App() {
 
   const [activePage, setActivePage] = useState<string>(() => readPageFromLocation());
   const [modalContext, setModalContext] = useState<ModalContext | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [navMode, setNavMode] = useState<UnifiedNavMode>(() =>
     readPageFromLocation() === 'home' ? 'pill' : 'cover'
   );
@@ -121,6 +124,18 @@ export default function App() {
 
   const isHome = activePage === 'home';
   useLenisScroll(isHome);
+
+  // Global Cmd+K / Ctrl+K Quick Jump Command Palette shortcut
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleNavigate = useCallback((page: string) => {
     const normalized = SUB_PAGES.has(page as SubPageId) ? page : 'home';
@@ -200,7 +215,7 @@ export default function App() {
         : stripTopRef.current;
 
       const isDarkZone =
-        detectDarkZoneUnderNav(44) || (!isHome && activePage === 'events');
+        detectDarkZoneUnderNav(44) || (!isHome && isDarkSubpageSheet(activePage));
 
       const next = computeUnifiedNavState({
         activePage,
@@ -411,6 +426,7 @@ export default function App() {
         progressBarRef={progressBarRef}
         onNavigate={handleNavigate}
         onOpenJoin={() => setModalContext({ mode: 'join' })}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
       {isHome ? (
@@ -489,6 +505,7 @@ export default function App() {
             onNavigate={handleNavigate}
             onOpenJoin={() => setModalContext({ mode: 'join' })}
             onOpenSponsor={() => setModalContext({ mode: 'sponsor' })}
+            onOpenCommandPalette={() => setPaletteOpen(true)}
             onStripTopChange={handleStripTopChange}
           >
             <SubPageContent
@@ -506,6 +523,13 @@ export default function App() {
       )}
 
       <DemoModal context={modalContext} onClose={() => setModalContext(null)} />
+      <CommandPalette
+        open={paletteOpen}
+        activePage={activePage}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={handleNavigate}
+        onOpenModal={setModalContext}
+      />
     </>
   );
 }

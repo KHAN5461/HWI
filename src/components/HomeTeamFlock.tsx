@@ -275,7 +275,7 @@ export function HomeTeamFlock({ onNavigate }: HomeTeamFlockProps) {
           <button
             type="button"
             onClick={() => setSelectedLead(member)}
-            className="event-glow-card flock-lead-card text-left w-full"
+            className="event-glow-card flock-lead-card text-left w-full aspect-[3/4]"
             style={{
               background:
                 accent?.surface ??
@@ -283,36 +283,41 @@ export function HomeTeamFlock({ onNavigate }: HomeTeamFlockProps) {
             }}
             aria-label={`Inspect profile for ${member.name}, ${member.role}`}
           >
+            {accent?.portrait && (
+              <img
+                src={accent.portrait}
+                alt={accent.portraitAlt}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="flock-lead-portrait"
+              />
+            )}
+            <div className="flock-lead-scrim" aria-hidden="true" />
+
             <div className="relative z-10 flex items-center justify-between gap-3 w-full">
               <span
-                className="font-mono text-[11px] uppercase tracking-[0.16em]"
+                className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em]"
                 style={{ color: accent?.accent ?? '#fb7185' }}
               >
                 0{memberIdx + 1} · {member.guild}
               </span>
-              <ArrowUpRight size={15} className="text-white/60" aria-hidden="true" />
-            </div>
-
-            <div className="relative z-10 my-7 flex items-end justify-between w-full">
-              <span className="text-[clamp(48px,4.6vw,66px)] font-normal leading-none tracking-[-0.05em] text-white/95">
-                {member.initials}
-              </span>
-              <span className="font-mono text-[11px] text-white/45 tabular-nums">
-                {accent?.credentialId.slice(-3) ?? `00${memberIdx + 1}`}
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-white/75 tabular-nums">
+                <span>#{accent?.credentialId.slice(-3) ?? `00${memberIdx + 1}`}</span>
+                <ArrowUpRight size={14} className="text-white/80" aria-hidden="true" />
               </span>
             </div>
 
-            <div className="relative z-10">
+            <div className="relative z-10 mt-auto pt-10">
               <div
                 className="flock-name-stamp"
                 style={{ ['--tag-rot' as string]: rot }}
               >
                 {member.name}
               </div>
-              <p className="mt-2.5 text-[13.5px] font-medium text-white/85">
+              <p className="mt-2.5 text-[14px] font-medium text-white/95">
                 {member.role}
               </p>
-              <p className="mt-1.5 text-[12px] font-mono text-white/55">
+              <p className="mt-1 text-[12px] font-mono text-white/70">
                 {member.skills.slice(0, 2).join(' · ')}
               </p>
             </div>
@@ -395,44 +400,62 @@ export function HomeTeamFlock({ onNavigate }: HomeTeamFlockProps) {
                   type="button"
                   data-mobile-lead-card
                   onClick={() => setSelectedLead(member)}
-                  className="w-[78vw] max-w-[296px] shrink-0 snap-start rounded-[22px] p-5 border border-white/14 text-left flex flex-col justify-between gap-5 cursor-pointer transition-transform duration-150 active:scale-[0.97] shadow-[0_20px_44px_-22px_rgba(0,0,0,0.6)]"
-                  style={{
-                    background:
-                      accent?.surface ??
-                      'linear-gradient(155deg, #1b0a0f 0%, #3a0d1c 100%)',
-                  }}
+                  className="w-[78vw] max-w-[296px] shrink-0 snap-start rounded-[22px] overflow-hidden border border-white/14 bg-[#12090c] text-left flex flex-col justify-between cursor-pointer transition-transform duration-150 active:scale-[0.97] shadow-[0_20px_44px_-22px_rgba(0,0,0,0.6)]"
                   aria-label={`Inspect profile for ${member.name}, ${member.role}`}
                 >
-                  <div className="flex items-center justify-between gap-2 w-full">
-                    <span
-                      className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em]"
-                      style={{ color: accent?.accent ?? '#fb7185' }}
-                    >
-                      0{memberIdx + 1} · {member.guild}
-                    </span>
-                    <span className="font-mono text-[11px] text-white/45 tabular-nums">
-                      #{accent?.credentialId.slice(-3) ?? `00${memberIdx + 1}`}
-                    </span>
-                  </div>
-
-                  <div className="py-1">
-                    <span className="block text-[46px] font-normal leading-none tracking-[-0.05em] text-white/95 mb-4">
-                      {member.initials}
-                    </span>
-                    <div className="text-[20px] font-semibold tracking-[-0.02em] text-white leading-tight">
-                      {member.name}
+                  {/* Editorial Portrait Top Frame */}
+                  <div
+                    className="relative w-full aspect-[4/3.8] overflow-hidden"
+                    style={{
+                      background:
+                        accent?.surface ??
+                        'linear-gradient(155deg, #1b0a0f 0%, #3a0d1c 100%)',
+                    }}
+                  >
+                    {accent?.portrait && (
+                      <img
+                        src={accent.portrait}
+                        alt={accent.portraitAlt}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-[50%_18%] block"
+                      />
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-b from-[#0b0708]/65 via-transparent via-45% to-[#12090c]"
+                    />
+                    <div className="absolute top-3.5 left-4 right-4 flex items-center justify-between gap-2">
+                      <span
+                        className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em]"
+                        style={{ color: accent?.accent ?? '#fb7185' }}
+                      >
+                        0{memberIdx + 1} · {member.guild}
+                      </span>
+                      <span className="font-mono text-[10.5px] text-white/75 tabular-nums">
+                        #{accent?.credentialId.slice(-3) ?? `00${memberIdx + 1}`}
+                      </span>
                     </div>
-                    <p className="mt-1 text-[13.5px] font-medium text-white/80">
-                      {member.role}
-                    </p>
-                    <p className="mt-2 text-[12px] font-mono text-white/58 truncate">
-                      {member.skills.slice(0, 2).join(' · ')}
-                    </p>
                   </div>
 
-                  <div className="pt-3 border-t border-white/12 flex items-center justify-between text-[13px] font-medium text-white/90">
-                    <span>Inspect dossier</span>
-                    <ArrowUpRight size={15} className="text-[#fb7185]" aria-hidden="true" />
+                  {/* Clean Metadata & Action Footer */}
+                  <div className="px-4.5 pb-4.5 pt-2 flex flex-col gap-3">
+                    <div>
+                      <div className="text-[20px] font-semibold tracking-[-0.02em] text-white leading-tight">
+                        {member.name}
+                      </div>
+                      <p className="mt-1 text-[13.5px] font-medium text-white/80">
+                        {member.role}
+                      </p>
+                      <p className="mt-1.5 text-[12px] font-mono text-white/58 truncate">
+                        {member.skills.slice(0, 2).join(' · ')}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-white/12 flex items-center justify-between text-[13px] font-medium text-white/90">
+                      <span>Inspect dossier</span>
+                      <ArrowUpRight size={15} className="text-[#fb7185]" aria-hidden="true" />
+                    </div>
                   </div>
                 </button>
               );
@@ -547,21 +570,36 @@ export function HomeTeamFlock({ onNavigate }: HomeTeamFlockProps) {
               aria-hidden="true"
               className="sm:hidden w-10 h-1 rounded-full bg-[#2b0912]/20 mx-auto mb-3.5"
             />
-            <div className="modal-header">
-              <div>
-                <p className="text-[12px] font-mono uppercase tracking-[0.14em] text-[#be123c] mb-1">
-                  {selectedLead.guild} · Cohort {CHAPTER_DATA.brand.cohort}
-                </p>
-                <h3 id="home-lead-modal-heading" className="modal-title">
-                  {selectedLead.name}
-                </h3>
-                <p className="text-[14px] font-medium text-[#523940] mt-1">
-                  {selectedLead.role}
-                </p>
+            <div className="modal-header items-start">
+              <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                {selectedAccent?.portrait && (
+                  <div
+                    className="w-16 h-20 sm:w-[74px] sm:h-[90px] rounded-[13px] overflow-hidden border border-[#2b0912]/12 shrink-0 shadow-[0_10px_24px_-14px_rgba(43,9,18,0.45)]"
+                    style={{ background: selectedAccent.surface }}
+                  >
+                    <img
+                      src={selectedAccent.portrait}
+                      alt={selectedAccent.portraitAlt}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-[50%_18%] block"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-[12px] font-mono uppercase tracking-[0.14em] text-[#be123c] mb-1">
+                    {selectedLead.guild} · Cohort {CHAPTER_DATA.brand.cohort}
+                  </p>
+                  <h3 id="home-lead-modal-heading" className="modal-title">
+                    {selectedLead.name}
+                  </h3>
+                  <p className="text-[14px] font-medium text-[#523940] mt-1">
+                    {selectedLead.role}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
-                className="modal-close"
+                className="modal-close shrink-0"
                 onClick={() => setSelectedLead(null)}
                 aria-label="Close lead profile"
               >

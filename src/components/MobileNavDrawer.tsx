@@ -6,6 +6,7 @@ import {
   Code2,
   Handshake,
   Home,
+  Search,
   ShieldCheck,
   Users,
   X,
@@ -37,6 +38,7 @@ interface MobileNavDrawerProps {
   onClose: () => void;
   onNavigate: (page: string) => void;
   onOpenJoin: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
 export function MobileNavDrawer({
@@ -46,6 +48,7 @@ export function MobileNavDrawer({
   onClose,
   onNavigate,
   onOpenJoin,
+  onOpenCommandPalette,
 }: MobileNavDrawerProps) {
   const drawerPanelRef = useRef<HTMLDivElement | null>(null);
   useFocusTrap(open, drawerPanelRef, onClose);
@@ -120,6 +123,34 @@ export function MobileNavDrawer({
             <X size={18} aria-hidden="true" />
           </button>
         </div>
+
+        {/* Quick Jump search trigger */}
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenCommandPalette();
+            }}
+            className={`w-full min-h-[44px] mb-3 px-3.5 py-2.5 rounded-[13px] border flex items-center justify-between gap-2.5 text-left cursor-pointer transition-colors duration-150 active:scale-[0.985] ${
+              isDark
+                ? 'bg-white/[0.05] border-white/12 text-white/75 hover:bg-white/[0.09] hover:text-white'
+                : 'bg-[#f8f3f4] border-[#2b0912]/10 text-[#523940] hover:bg-[#2b0912]/[0.06] hover:text-[#2b0912]'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2.5 text-[14px]">
+              <Search size={15} className="text-[#be123c] shrink-0" aria-hidden="true" />
+              <span>Search pages, guilds &amp; actions…</span>
+            </span>
+            <span
+              className={`text-[11px] font-mono uppercase tracking-[0.08em] ${
+                isDark ? 'text-white/40' : 'text-[#523940]/60'
+              }`}
+            >
+              Jump
+            </span>
+          </button>
+        )}
 
         {/* Core Route Links with Matching Icons */}
         <nav aria-label="Mobile pages" className="flex flex-col gap-1">

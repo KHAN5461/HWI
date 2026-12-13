@@ -1,4 +1,6 @@
-import { useState, type CSSProperties, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import gsap from 'gsap';
+import { Flip } from 'gsap/Flip';
 import {
   ArrowUpRight,
   BookOpen,
@@ -16,6 +18,8 @@ import type { UnifiedNavMode } from '../utils/scrollStoryMath';
 import { DemoButton } from './DemoButton';
 import { MobileNavDrawer } from './MobileNavDrawer';
 
+gsap.registerPlugin(Flip);
+
 export interface MorphNavbarProps {
   activePage: string;
   mode: UnifiedNavMode;
@@ -25,6 +29,7 @@ export interface MorphNavbarProps {
   progressBarRef: RefObject<HTMLSpanElement | null>;
   onNavigate: (page: string) => void;
   onOpenJoin: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
 const FOLDER_TAB_ROUTES: ReadonlyArray<{
@@ -51,8 +56,11 @@ export function MorphNavbar({
   progressBarRef,
   onNavigate,
   onOpenJoin,
+  onOpenCommandPalette,
 }: MorphNavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const activeBarRef = useRef<HTMLSpanElement | null>(null);
+  const flipStateRef = useRef<Flip.FlipState | null>(null);
 
   const navStyle = {
     '--morph-sheet-bg': isDark ? 'rgba(11, 7, 8, 0.94)' : sheetBg,
@@ -64,6 +72,32 @@ export function MorphNavbar({
   const isHomeActive = activePage === 'home';
   const isMobileUtilityRoute = activePage === 'verify' || activePage === 'partners';
   const mobileUtilityLabel = activePage === 'verify' ? 'Verify' : 'Partners';
+
+  useLayoutEffect(() => {
+    const state = flipStateRef.current;
+    flipStateRef.current = null;
+    if (!state || !isTabs || !activeBarRef.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    Flip.from(state, {
+      targets: activeBarRef.current,
+      duration: 0.34,
+      ease: 'power3.out',
+      absolute: true,
+    });
+  }, [activePage, isTabs]);
+
+  const handleTabNavigate = (targetPage: string) => {
+    if (
+      isTabs &&
+      activeBarRef.current &&
+      targetPage !== activePage &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      flipStateRef.current = Flip.getState(activeBarRef.current);
+    }
+    onNavigate(targetPage);
+  };
 
   return (
     <>
@@ -123,7 +157,7 @@ export function MorphNavbar({
                   }`}
                   onClick={(e) => {
                     e.preventDefault();
-                    onNavigate(item.page);
+                    handleTabNavigate(item.page);
                   }}
                 >
                   <Icon
@@ -136,6 +170,14 @@ export function MorphNavbar({
                     {item.num}
                   </span>
                   <span className="morph-link-text">{item.label}</span>
+                  {isTabs && isCurrent && (
+                    <span
+                      ref={activeBarRef}
+                      data-flip-id="morph-active-tab-bar"
+                      className="morph-tab-active-bar"
+                      aria-hidden="true"
+                    />
+                  )}
                   {/* Hand-drawn SVG hover underline (Kolibrie micro-craft) */}
                   <svg
                     className="morph-link-sketch"
@@ -213,6 +255,7 @@ export function MorphNavbar({
         onClose={() => setMenuOpen(false)}
         onNavigate={onNavigate}
         onOpenJoin={onOpenJoin}
+        onOpenCommandPalette={onOpenCommandPalette}
       />
     </>
   );

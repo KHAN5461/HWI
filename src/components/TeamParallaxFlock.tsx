@@ -156,7 +156,7 @@ export function TeamParallaxFlock({ onNavigate }: TeamParallaxFlockProps) {
                     type="button"
                     onPointerMove={handleCardPointerMove}
                     onClick={() => setSelectedLead(member)}
-                    className="event-glow-card flock-lead-card text-left w-full h-full transition-transform duration-300 hover:-translate-y-1"
+                    className="event-glow-card flock-lead-card text-left w-full aspect-[3/4] transition-transform duration-300 hover:-translate-y-1"
                     style={{
                       background:
                         accent?.surface ??
@@ -164,30 +164,35 @@ export function TeamParallaxFlock({ onNavigate }: TeamParallaxFlockProps) {
                     }}
                     aria-label={`Inspect profile for ${member.name}, ${member.role}`}
                   >
+                    {accent?.portrait && (
+                      <img
+                        src={accent.portrait}
+                        alt={accent.portraitAlt}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="flock-lead-portrait"
+                      />
+                    )}
+                    <div className="flock-lead-scrim" aria-hidden="true" />
+
                     <div className="relative z-10 flex items-center justify-between gap-3 w-full">
                       <span
-                        className="font-mono text-[11px] uppercase tracking-[0.16em]"
+                        className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em]"
                         style={{ color: accent?.accent ?? '#fb7185' }}
                       >
                         0{idx + 1} · {member.guild}
                       </span>
-                      <ArrowUpRight
-                        size={15}
-                        className="text-white/60"
-                        aria-hidden="true"
-                      />
-                    </div>
-
-                    <div className="relative z-10 my-6 flex items-end justify-between w-full">
-                      <span className="text-[clamp(44px,4.5vw,64px)] font-normal leading-none tracking-[-0.05em] text-white/95">
-                        {member.initials}
-                      </span>
-                      <span className="font-mono text-[11px] text-white/45 tabular-nums">
-                        {accent?.credentialId.slice(-3) ?? `00${idx + 1}`}
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-white/75 tabular-nums">
+                        <span>#{accent?.credentialId.slice(-3) ?? `00${idx + 1}`}</span>
+                        <ArrowUpRight
+                          size={14}
+                          className="text-white/80"
+                          aria-hidden="true"
+                        />
                       </span>
                     </div>
 
-                    <div className="relative z-10">
+                    <div className="relative z-10 mt-auto pt-10">
                       <div
                         className="flock-name-stamp"
                         style={{
@@ -197,10 +202,10 @@ export function TeamParallaxFlock({ onNavigate }: TeamParallaxFlockProps) {
                       >
                         {member.name}
                       </div>
-                      <p className="mt-2.5 text-[13.5px] font-medium text-white/85">
+                      <p className="mt-2.5 text-[14px] font-medium text-white/95">
                         {member.role}
                       </p>
-                      <p className="mt-1.5 text-[12px] font-mono text-white/55">
+                      <p className="mt-1 text-[12px] font-mono text-white/70">
                         {member.skills.slice(0, 2).join(' · ')}
                       </p>
                     </div>
@@ -229,21 +234,36 @@ export function TeamParallaxFlock({ onNavigate }: TeamParallaxFlockProps) {
             aria-modal="true"
             aria-labelledby="lead-modal-heading"
           >
-            <div className="modal-header">
-              <div>
-                <p className="text-[12px] font-mono uppercase tracking-[0.14em] text-[#be123c] mb-1">
-                  {selectedLead.guild} · Cohort {CHAPTER_DATA.brand.cohort}
-                </p>
-                <h3 id="lead-modal-heading" className="modal-title">
-                  {selectedLead.name}
-                </h3>
-                <p className="text-[14px] font-medium text-[#523940] mt-1">
-                  {selectedLead.role}
-                </p>
+            <div className="modal-header items-start">
+              <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                {selectedAccent?.portrait && (
+                  <div
+                    className="w-16 h-20 sm:w-[74px] sm:h-[90px] rounded-[13px] overflow-hidden border border-[#2b0912]/12 shrink-0 shadow-[0_10px_24px_-14px_rgba(43,9,18,0.45)]"
+                    style={{ background: selectedAccent.surface }}
+                  >
+                    <img
+                      src={selectedAccent.portrait}
+                      alt={selectedAccent.portraitAlt}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-[50%_18%] block"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-[12px] font-mono uppercase tracking-[0.14em] text-[#be123c] mb-1">
+                    {selectedLead.guild} · Cohort {CHAPTER_DATA.brand.cohort}
+                  </p>
+                  <h3 id="lead-modal-heading" className="modal-title">
+                    {selectedLead.name}
+                  </h3>
+                  <p className="text-[14px] font-medium text-[#523940] mt-1">
+                    {selectedLead.role}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
-                className="modal-close"
+                className="modal-close shrink-0"
                 onClick={() => setSelectedLead(null)}
                 aria-label="Close lead profile"
               >

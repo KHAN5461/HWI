@@ -1463,56 +1463,56 @@ body.ready .fade-up {
     linear-gradient(180deg, #f6e1e5 0%, #f1c8d3 100%);
 }
 
-/* Theme 2: Guilds (Sage / Mineral Mint / Botanical Slate) */
+/* Theme 2: Guilds (Warm Mineral Sage / Alabaster Crimson Accent) */
 .vela-theme-emerald .vela-layer-0 {
   background-image:
-    radial-gradient(circle at 86% 74%, rgba(126, 198, 158, 0.86) 0%, rgba(126, 198, 158, 0) 58%),
-    radial-gradient(circle at 28% 104%, rgba(164, 212, 178, 0.54) 0%, rgba(164, 212, 178, 0) 52%),
-    linear-gradient(180deg, #e7efe9 0%, #d5e6dc 100%);
+    radial-gradient(circle at 86% 74%, rgba(168, 198, 174, 0.82) 0%, rgba(168, 198, 174, 0) 58%),
+    radial-gradient(circle at 26% 104%, rgba(226, 152, 168, 0.36) 0%, rgba(226, 152, 168, 0) 52%),
+    linear-gradient(180deg, #eff2ee 0%, #dde6df 100%);
 }
 .vela-theme-emerald .vela-layer-1 {
   background-image:
-    radial-gradient(circle at 86% 74%, rgba(140, 184, 208, 0.85) 0%, rgba(140, 184, 208, 0) 58%),
-    radial-gradient(circle at 30% 104%, rgba(126, 198, 158, 0.48) 0%, rgba(126, 198, 158, 0) 52%),
-    linear-gradient(180deg, #e4edf0 0%, #d1e1e8 100%);
+    radial-gradient(circle at 86% 74%, rgba(158, 186, 194, 0.8) 0%, rgba(158, 186, 194, 0) 58%),
+    radial-gradient(circle at 30% 104%, rgba(168, 198, 174, 0.44) 0%, rgba(168, 198, 174, 0) 52%),
+    linear-gradient(180deg, #eceff0 0%, #dbe3e5 100%);
 }
 .vela-theme-emerald .vela-layer-2 {
   background-image:
-    radial-gradient(circle at 84% 74%, rgba(186, 206, 132, 0.86) 0%, rgba(186, 206, 132, 0) 58%),
-    radial-gradient(circle at 32% 104%, rgba(126, 198, 158, 0.48) 0%, rgba(126, 198, 158, 0) 52%),
-    linear-gradient(180deg, #edf0e3 0%, #dee6cc 100%);
+    radial-gradient(circle at 84% 74%, rgba(196, 198, 154, 0.82) 0%, rgba(196, 198, 154, 0) 58%),
+    radial-gradient(circle at 32% 104%, rgba(226, 152, 168, 0.32) 0%, rgba(226, 152, 168, 0) 52%),
+    linear-gradient(180deg, #f2f1e8 0%, #e4e4d4 100%);
 }
 .vela-theme-emerald .vela-layer-3 {
   background-image:
-    radial-gradient(circle at 86% 76%, rgba(154, 194, 182, 0.88) 0%, rgba(154, 194, 182, 0) 58%),
-    radial-gradient(circle at 26% 104%, rgba(186, 206, 132, 0.46) 0%, rgba(186, 206, 132, 0) 52%),
-    linear-gradient(180deg, #e5eeec 0%, #d3e4df 100%);
+    radial-gradient(circle at 86% 76%, rgba(174, 194, 184, 0.84) 0%, rgba(174, 194, 184, 0) 58%),
+    radial-gradient(circle at 26% 104%, rgba(196, 198, 154, 0.42) 0%, rgba(196, 198, 154, 0) 52%),
+    linear-gradient(180deg, #edf1ee 0%, #dce4df 100%);
 }
 
-/* Theme 3: Resources (Architectural Mist / Cool Blue-Paper) */
+/* Theme 3: Resources (Warm Architectural Stone / Editorial Mist) */
 .vela-theme-slate .vela-layer-0 {
   background-image:
-    radial-gradient(circle at 86% 74%, rgba(147, 178, 224, 0.82) 0%, rgba(147, 178, 224, 0) 58%),
-    radial-gradient(circle at 26% 104%, rgba(188, 198, 222, 0.56) 0%, rgba(188, 198, 222, 0) 52%),
-    linear-gradient(180deg, #eceff5 0%, #dbe2ee 100%);
+    radial-gradient(circle at 86% 74%, rgba(178, 186, 214, 0.78) 0%, rgba(178, 186, 214, 0) 58%),
+    radial-gradient(circle at 26% 104%, rgba(226, 166, 176, 0.36) 0%, rgba(226, 166, 176, 0) 52%),
+    linear-gradient(180deg, #f1eff2 0%, #e3e1e8 100%);
 }
 .vela-theme-slate .vela-layer-1 {
   background-image:
-    radial-gradient(circle at 84% 74%, rgba(168, 188, 212, 0.84) 0%, rgba(168, 188, 212, 0) 58%),
-    radial-gradient(circle at 30% 104%, rgba(214, 198, 170, 0.48) 0%, rgba(214, 198, 170, 0) 52%),
-    linear-gradient(180deg, #eeeff2 0%, #dfe3ea 100%);
+    radial-gradient(circle at 84% 74%, rgba(186, 192, 208, 0.8) 0%, rgba(186, 192, 208, 0) 58%),
+    radial-gradient(circle at 30% 104%, rgba(224, 194, 174, 0.44) 0%, rgba(224, 194, 174, 0) 52%),
+    linear-gradient(180deg, #f2f0ef 0%, #e4e2e4 100%);
 }
 .vela-theme-slate .vela-layer-2 {
   background-image:
-    radial-gradient(circle at 86% 76%, rgba(164, 196, 196, 0.82) 0%, rgba(164, 196, 196, 0) 58%),
-    radial-gradient(circle at 32% 104%, rgba(147, 178, 224, 0.48) 0%, rgba(147, 178, 224, 0) 52%),
-    linear-gradient(180deg, #e8eff0 0%, #d8e5e7 100%);
+    radial-gradient(circle at 86% 76%, rgba(182, 196, 198, 0.78) 0%, rgba(182, 196, 198, 0) 58%),
+    radial-gradient(circle at 32% 104%, rgba(178, 186, 214, 0.44) 0%, rgba(178, 186, 214, 0) 52%),
+    linear-gradient(180deg, #eef0f1 0%, #dfe4e6 100%);
 }
 .vela-theme-slate .vela-layer-3 {
   background-image:
-    radial-gradient(circle at 86% 74%, rgba(182, 174, 218, 0.8) 0%, rgba(182, 174, 218, 0) 58%),
-    radial-gradient(circle at 28% 104%, rgba(147, 178, 224, 0.46) 0%, rgba(147, 178, 224, 0) 52%),
-    linear-gradient(180deg, #edecf4 0%, #dfddf0 100%);
+    radial-gradient(circle at 86% 74%, rgba(196, 178, 212, 0.78) 0%, rgba(196, 178, 212, 0) 58%),
+    radial-gradient(circle at 28% 104%, rgba(226, 166, 176, 0.36) 0%, rgba(226, 166, 176, 0) 52%),
+    linear-gradient(180deg, #f1edf2 0%, #e4dde9 100%);
 }
 
 /* Theme 4: Team (Editorial Rose / Warm Blush Gallery) */
@@ -1973,8 +1973,8 @@ body.ready .fade-up {
 
 .vela-icon-wrap {
   position: relative;
-  width: 0.98em;
-  height: 0.98em;
+  width: 0.78em;
+  height: 0.78em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1983,28 +1983,25 @@ body.ready .fade-up {
   will-change: transform, opacity;
 }
 
-.vela-icon-img {
+.vela-icon-badge {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  display: block;
-  filter: grayscale(1) brightness(1.1) contrast(1.08);
+  border-radius: 0.24em;
+  background: linear-gradient(145deg, #2b0912 0%, #0b0708 100%);
+  border: 1px solid rgba(190, 18, 60, 0.36);
+  box-shadow:
+    0 12px 26px -12px rgba(43, 9, 18, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fda4af;
 }
 
-.vela-icon-tint {
-  position: absolute;
-  inset: 0;
-  background: var(--tint);
-  mix-blend-mode: color;
-  -webkit-mask-image: var(--icon-url);
-  -webkit-mask-position: center;
-  -webkit-mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-image: var(--icon-url);
-  mask-position: center;
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  pointer-events: none;
+.vela-icon-svg {
+  width: 52%;
+  height: 52%;
+  display: block;
 }
 
 .vela-word {
@@ -2144,6 +2141,23 @@ body.ready .fade-up {
 .vela-notch-cta:hover .vela-notch-arrow,
 .vela-notch-cta:focus-visible .vela-notch-arrow {
   transform: translateY(2px);
+}
+
+.vela-strip.is-dark-sheet .vela-notch-cta {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.65);
+}
+
+.vela-strip.is-dark-sheet .vela-notch-cta:hover,
+.vela-strip.is-dark-sheet .vela-notch-cta:focus-visible {
+  background: #be123c;
+  border-color: #fb7185;
+}
+
+#subpage-sheet-intro {
+  scroll-margin-top: 56px;
 }
 
 #subpage-content {
@@ -2624,9 +2638,31 @@ body.ready .fade-up {
   color: #fb7185;
 }
 
-/* Active crisp bottom indicator in Tabs & Pill modes */
-.morph-nav.is-mode-tabs .morph-link::after {
+/* Cover mode active route highlight on sub-page arrival */
+.morph-nav.is-mode-cover .morph-link.is-current {
+  opacity: 1;
+  font-weight: 600;
+  color: #9f1239;
+  background: rgba(190, 18, 60, 0.085);
+}
+
+.morph-nav.is-mode-cover .morph-link.is-current::after {
   content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: #be123c;
+}
+
+.morph-nav.is-mode-cover .morph-link.is-current .morph-link-sketch {
+  opacity: 0;
+}
+
+/* GSAP Flip active bottom indicator in Tabs mode */
+.morph-tab-active-bar {
   position: absolute;
   left: 10px;
   right: 10px;
@@ -2634,13 +2670,11 @@ body.ready .fade-up {
   height: 2.5px;
   border-radius: 2px 2px 0 0;
   background: #be123c;
-  transform: scaleX(0);
-  transform-origin: center;
-  transition: transform 0.26s var(--ease);
+  pointer-events: none;
 }
 
-.morph-nav.is-mode-tabs .morph-link.is-current::after {
-  transform: scaleX(1);
+.morph-nav.is-dark .morph-tab-active-bar {
+  background: #fb7185;
 }
 
 /* Kolibrie-style hand-drawn SVG hover underline */
@@ -3094,7 +3128,8 @@ body.ready .fade-up {
     transform: scale(0.93);
   }
 
-  .morph-nav.is-mode-tabs .morph-link::after {
+  .morph-nav.is-mode-tabs .morph-link::after,
+  .morph-nav.is-mode-tabs .morph-tab-active-bar {
     display: none;
   }
 
@@ -3578,9 +3613,12 @@ body.ready .fade-up {
 .flock-lead-card {
   position: relative;
   border-radius: 22px;
-  padding: 26px;
+  padding: 22px;
+  min-height: 368px;
+  overflow: hidden;
+  isolation: isolate;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 24px 52px -24px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 24px 52px -24px rgba(0, 0, 0, 0.58);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -3588,6 +3626,39 @@ body.ready .fade-up {
   transition:
     border-color 0.25s ease,
     box-shadow 0.25s ease;
+}
+
+.flock-lead-portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  display: block;
+  z-index: 0;
+  transition: transform 0.55s var(--ease);
+  will-change: transform;
+}
+
+.flock-lead-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(11, 7, 8, 0.58) 0%,
+    rgba(11, 7, 8, 0.14) 28%,
+    rgba(11, 7, 8, 0.22) 52%,
+    rgba(11, 7, 8, 0.78) 78%,
+    rgba(11, 7, 8, 0.95) 100%
+  );
+}
+
+.flock-lead-card:hover .flock-lead-portrait,
+.flock-lead-card:focus-visible .flock-lead-portrait {
+  transform: scale(1.05);
 }
 
 .flock-lead-card:hover,
